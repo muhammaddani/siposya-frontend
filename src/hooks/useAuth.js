@@ -57,10 +57,9 @@ export const useAuth = () => {
   // Mutasi untuk Login
   const loginMutation = useMutation({
     mutationFn: async (credentials) => {
-      // Dapatkan CSRF cookie terlebih dahulu untuk SPA auth
-      await api.get('/sanctum/csrf-cookie', { baseURL: import.meta.env.VITE_API_URL.replace('/api/v1', '') });
-      
-      // Lakukan request login
+      // BE memakai token Bearer (bukan cookie SPA Sanctum), jadi tidak perlu /sanctum/csrf-cookie.
+      // Panggilan itu dulu memakai VITE_API_URL.replace(...) tanpa pengaman: bila variabel tidak
+      // ter-set saat build, login gagal total walau axios punya fallback.
       const { data } = await api.post('/auth/login', credentials);
       return data.data;
     },

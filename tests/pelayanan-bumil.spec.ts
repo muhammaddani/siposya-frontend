@@ -571,7 +571,7 @@ test.describe.serial('Modul 8: Pelayanan Kunjungan Ibu Hamil (Siklus Lengkap & S
     // kunjSweepingId belum lewat Langkah 4
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/bumil/${kunjSweepingId}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { edukasi: true, mt_bumil_kek: false }
+      data: { edukasi: true, mt_bumil_kek: false, mengikuti_kelas_ibu_hamil: false, mbg: false }
     });
     expect(res.status()).toBe(422);
     const body = await res.json();
@@ -582,7 +582,7 @@ test.describe.serial('Modul 8: Pelayanan Kunjungan Ibu Hamil (Siklus Lengkap & S
     const token = await getToken(request, bidanUsername);
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/bumil/${kunjNormalId}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { edukasi: true, mt_bumil_kek: false }
+      data: { edukasi: true, mt_bumil_kek: false, mengikuti_kelas_ibu_hamil: false, mbg: false }
     });
     expect(res.status()).toBe(403);
     const body = await res.json();

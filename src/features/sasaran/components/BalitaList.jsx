@@ -416,7 +416,7 @@ const BalitaList = () => {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-rose-600">Hapus Data Balita?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tindakan ini tidak dapat dibatalkan. Data balita <strong>{deleteItem?.nama}</strong> dan seluruh riwayat kunjungannya akan dihapus secara permanen.
+              Data balita <strong>{deleteItem?.nama}</strong> akan dinonaktifkan dan tidak tampil lagi di daftar. Riwayat kunjungannya tetap tersimpan, dan data dapat dipulihkan dengan mendaftarkan ulang NIK yang sama.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

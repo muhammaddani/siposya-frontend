@@ -525,7 +525,7 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     const token = await getToken(request, kaderUsername);
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjNormalId}/tindakan`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { vit_a: true, imunisasi: false, rujuk: false }
+      data: { vit_a: true, imunisasi: false, checklist_perkembangan_lengkap: false, rujuk: false }
     });
     expect(res.status()).toBe(403);
     const body = await res.json();
@@ -536,7 +536,7 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     const token = await getToken(request, bidanUsername);
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjSweepingId}/tindakan`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { vit_a: true, imunisasi: false, rujuk: false }
+      data: { vit_a: true, imunisasi: false, checklist_perkembangan_lengkap: false, rujuk: false }
     });
     expect(res.status()).toBe(422);
     const body = await res.json();
@@ -549,7 +549,7 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     const token = await getToken(request, nakesUsername);
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjPosyanduBId}/tindakan`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { vit_a: true, imunisasi: false, rujuk: false }
+      data: { vit_a: true, imunisasi: false, checklist_perkembangan_lengkap: false, rujuk: false }
     });
     expect(res.status()).toBe(403);
   });
@@ -600,7 +600,7 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     const token = await getToken(request, kaderUsername);
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjSweepingId}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { asi_eksklusif: true, edukasi: true }
+      data: { asi_eksklusif: true, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
     });
     expect(res.status()).toBe(422);
     const body = await res.json();
@@ -611,7 +611,7 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     const token = await getToken(request, bidanUsername);
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjNormalId}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { asi_eksklusif: true, edukasi: true }
+      data: { asi_eksklusif: true, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
     });
     expect(res.status()).toBe(403);
     const body = await res.json();
@@ -640,7 +640,7 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     // Selesaikan juga kunjBidanMeja4Id
     await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjBidanMeja4Id}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { asi_eksklusif: true, edukasi: true }
+      data: { asi_eksklusif: true, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
     });
   });
 
@@ -743,14 +743,14 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     // Kader langsung mengisi Langkah 4 (Tindakan) pada kunjSweepingId tanpa terhambat urutan
     res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjSweepingId}/tindakan`, {
       headers: { Authorization: `Bearer ${kToken}` },
-      data: { vit_a: true, imunisasi: false, rujuk: false }
+      data: { vit_a: true, imunisasi: false, checklist_perkembangan_lengkap: false, rujuk: false }
     });
     expect(res.status()).toBe(200);
 
     // Nakes langsung mengisi Langkah 5 (Edukasi) pada kunjSweeping3Id
     res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjSweeping3Id}/edukasi`, {
       headers: { Authorization: `Bearer ${nToken}` },
-      data: { asi_eksklusif: true, edukasi: true }
+      data: { asi_eksklusif: true, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
     });
     expect(res.status()).toBe(200);
   });

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { bolehBuka } from '@/routes/roles';
 import { 
   LayoutDashboard, 
   Users, 
@@ -34,15 +35,16 @@ const SidebarNav = ({ onClose }) => {
       <div className="mt-4"></div>
       
       {[
-        (['kepala_puskesmas', 'bidan', 'koordinator_imunisasi', 'koordinator_gizi'].includes(user?.role)) && { path: '/dashboard', label: 'Dasbor', icon: LayoutDashboard },
+        // Role per menu = guard rute (src/routes/roles.js).
+        bolehBuka('/dashboard', user?.role) && { path: '/dashboard', label: 'Dasbor', icon: LayoutDashboard },
         { path: '/kalender', label: 'Kalender Operasional', icon: CalendarIcon },
-        (['kader', 'nakes', 'bidan', 'petugas_gizi'].includes(user?.role)) && { path: '/kunjungan', label: 'Pelayanan Kunjungan', icon: Activity },
-        (['petugas_gizi', 'koordinator_gizi'].includes(user?.role)) && { path: '/mpasi', label: 'Monitoring MPASI', icon: Baby },
-        (['kepala_puskesmas', 'bidan', 'kader', 'koordinator_imunisasi', 'koordinator_gizi', 'nakes', 'petugas_gizi'].includes(user?.role)) && { isDropdown: true, label: 'Data Sasaran', icon: Users, id: 'sasaran' },
-        (['kepala_puskesmas', 'bidan', 'koordinator_imunisasi', 'koordinator_gizi', 'petugas_gizi'].includes(user?.role)) && { path: '/laporan', label: 'Ekspor Laporan', icon: FileSpreadsheet },
-        (['koordinator_imunisasi'].includes(user?.role)) && { path: '/jadwal', label: 'Jadwal Posyandu', icon: CalendarIcon },
-        (['koordinator_gizi'].includes(user?.role)) && { path: '/jadwal-mpasi', label: 'Jadwal MPASI', icon: CalendarIcon },
-        (user?.role === 'kepala_puskesmas') && { path: '/persetujuan', label: 'Pusat Persetujuan', icon: CheckCircle2 },
+        bolehBuka('/kunjungan', user?.role) && { path: '/kunjungan', label: 'Pelayanan Kunjungan', icon: Activity },
+        bolehBuka('/mpasi', user?.role) && { path: '/mpasi', label: 'Monitoring MPASI', icon: Baby },
+        bolehBuka('/sasaran', user?.role) && { isDropdown: true, label: 'Data Sasaran', icon: Users, id: 'sasaran' },
+        bolehBuka('/laporan', user?.role) && { path: '/laporan', label: 'Ekspor Laporan', icon: FileSpreadsheet },
+        bolehBuka('/jadwal', user?.role) && { path: '/jadwal', label: 'Jadwal Posyandu', icon: CalendarIcon },
+        bolehBuka('/jadwal-mpasi', user?.role) && { path: '/jadwal-mpasi', label: 'Jadwal MPASI', icon: CalendarIcon },
+        bolehBuka('/persetujuan', user?.role) && { path: '/persetujuan', label: 'Pusat Persetujuan', icon: CheckCircle2 },
 
       ].filter(Boolean).map((item) => {
         const Icon = item.icon;
@@ -113,7 +115,7 @@ const SidebarNav = ({ onClose }) => {
       })}
 
       {/* Tautan Khusus Admin */}
-      {user?.role === 'admin' && (
+      {bolehBuka('/admin', user?.role) && user?.role === 'admin' && (
         <>
           {[
             { path: '/admin/users', label: 'Petugas / Kader', icon: Users },

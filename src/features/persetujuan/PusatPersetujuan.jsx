@@ -57,10 +57,12 @@ const PusatPersetujuan = () => {
   const combinedData = useMemo(() => {
     if (!posyanduRes || !mpasiRes || !Array.isArray(posyanduRes) || !Array.isArray(mpasiRes)) return [];
 
+    // Jadwal tanpa petugas TETAP ditampilkan (sebelumnya disaring): ia tidak bisa disetujui (aturan
+    // BE) tetapi harus bisa ditolak, karena jadwal "menunggu" memblokir jadwal baru posyandu itu di
+    // bulan yang sama. Bisa muncul dari pembuatan jadwal multi-posyandu atau petugas yang dihapus.
     const posyandus = posyanduRes
-      .filter(j => j.petugas && j.petugas.length > 0)
       .map(j => {
-        let combinedPos = [...j.petugas];
+        let combinedPos = [...(j.petugas || [])];
         if (j.posyandu?.users) {
           const bidan = j.posyandu.users.filter(u => u.role === 'bidan');
           const existingIds = new Set(combinedPos.map(p => p.id));
@@ -72,12 +74,12 @@ const PusatPersetujuan = () => {
           tipe: 'posyandu',
           nama_lokasi: j.posyandu?.nama_posyandu,
           tanggal: j.tanggal_sesi,
+          tanpa_petugas: !(j.petugas?.length),
           petugas_names: combinedPos.length > 0 ? combinedPos.map(p => p.nama_lengkap).join(', ') : '-',
         };
       });
 
     const mpasis = mpasiRes
-      .filter(j => j.petugas && j.petugas.length > 0)
       .map(j => ({
         ...j,
         tipe: 'mpasi',
@@ -85,7 +87,8 @@ const PusatPersetujuan = () => {
         tanggal: j.jadwal_posyandu?.tanggal_sesi,
         // Jadwal MPASI tidak punya status sesi sendiri; status ikut sesi Posyandu induknya.
         status: j.jadwal_posyandu?.status,
-        petugas_names: j.petugas.map(p => p.nama_lengkap).join(', '),
+        tanpa_petugas: !(j.petugas?.length),
+        petugas_names: (j.petugas || []).map(p => p.nama_lengkap).join(', ') || '-',
       }));
 
     const all = [...posyandus, ...mpasis];
@@ -414,7 +417,9 @@ const PusatPersetujuan = () => {
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xs text-slate-500">Petugas</span>
-                  <span className="text-slate-700 pt-0.5">{renderPetugas(item.petugas_names)}</span>
+                  <span className="text-slate-700 pt-0.5">{renderPetugas(item.petugas_names)}{item.tanpa_petugas && (
+                    <span className="ml-1 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Belum ada petugas</span>
+                  )}</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xs text-slate-500">Status Sesi</span>
@@ -451,7 +456,8 @@ const PusatPersetujuan = () => {
                     size="sm"
                     className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm h-9"
                     onClick={() => handleApprove(item)}
-                    disabled={submittingId === `${item.tipe}-${item.id}` || isSubmitting}
+                    disabled={item.tanpa_petugas || submittingId === `${item.tipe}-${item.id}` || isSubmitting}
+                    title={item.tanpa_petugas ? 'Belum ada petugas: jadwal tidak dapat disetujui, tetapi bisa ditolak.' : undefined}
                   >
                     {submittingId === `${item.tipe}-${item.id}` && (
                       <Loader2 className="h-4 w-4 mr-1.5 animate-spin shrink-0" />
@@ -550,6 +556,9 @@ const PusatPersetujuan = () => {
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {renderPetugas(item.petugas_names)}
+                      {item.tanpa_petugas && (
+                    <span className="ml-1 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Belum ada petugas</span>
+                  )}
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${item.status === 'terjadwal' ? 'bg-slate-100 text-slate-700' :
@@ -582,8 +591,8 @@ const PusatPersetujuan = () => {
                             size="sm"
                             className="text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors h-8 px-2"
                             onClick={() => handleApprove(item)}
-                            disabled={submittingId === `${item.tipe}-${item.id}` || isSubmitting}
-                            title="Setujui Persetujuan"
+                            disabled={item.tanpa_petugas || submittingId === `${item.tipe}-${item.id}` || isSubmitting}
+                            title={item.tanpa_petugas ? 'Belum ada petugas: jadwal tidak dapat disetujui, tetapi bisa ditolak.' : 'Setujui Persetujuan'}
                           >
                             {submittingId === `${item.tipe}-${item.id}` ? (
                               <Loader2 className="h-4 w-4 mr-1.5 animate-spin shrink-0" />

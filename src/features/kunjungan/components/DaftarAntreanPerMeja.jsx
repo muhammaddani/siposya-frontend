@@ -246,7 +246,7 @@ const DaftarAntreanPerMeja = ({ status, summaryData, emptyMessage = 'Tidak ada a
               Batalkan Pendaftaran Kunjungan?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Apakah Anda yakin ingin membatalkan pendaftaran kunjungan untuk <strong>{itemToDelete?._nama}</strong>? Data check-in ini akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+              Apakah Anda yakin ingin membatalkan pendaftaran kunjungan untuk <strong>{itemToDelete?._nama}</strong>? Sasaran akan kembali ke daftar Belum Hadir dan dapat check-in ulang.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -257,7 +257,7 @@ const DaftarAntreanPerMeja = ({ status, summaryData, emptyMessage = 'Tidak ada a
               className="bg-red-600 hover:bg-red-700 text-white"
             >
               {isDeleting ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Menghapus...</>
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Membatalkan...</>
               ) : 'Ya, Batalkan'}
             </AlertDialogAction>
           </AlertDialogFooter>

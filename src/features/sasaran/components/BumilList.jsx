@@ -470,7 +470,7 @@ const BumilList = () => {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-rose-600">Hapus Data Ibu Hamil?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tindakan ini tidak dapat dibatalkan. Data ibu hamil <strong>{deleteItem?.nama}</strong> dan seluruh riwayat pemeriksaannya akan dihapus secara permanen.
+              Data ibu hamil <strong>{deleteItem?.nama}</strong> akan dinonaktifkan dan tidak tampil lagi di daftar. Riwayat pemeriksaannya tetap tersimpan, dan data dapat dipulihkan dengan mendaftarkan ulang NIK yang sama.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

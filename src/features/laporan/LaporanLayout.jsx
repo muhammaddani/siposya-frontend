@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Download, FileSpreadsheet, Loader2 } from 'lucide-react';
 import api from '@/lib/axios';
+import { pesanErrorApiBlob } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { usePosyandu } from '@/hooks/useMasterData';
@@ -123,8 +124,11 @@ const LaporanLayout = () => {
         responseType: 'blob' // Penting untuk mengunduh file biner (Excel)
       });
 
-      // Ambil nama file dari header Content-Disposition jika ada, atau buat default
-      let filename = `${format.id}-eppgbm.xlsx`;
+      // Nama file dari header Content-Disposition (di-expose CORS oleh BE). Cadangan tetap memuat
+      // nomor format, posyandu, dan periode agar unduhan bulanan bisa dibedakan.
+      const namaPosyandu = posyanduList.find(p => String(p.id) === String(selectedPosyanduId))?.nama_posyandu;
+      const periode = `${selectedTahun}-${String(selectedBulan).padStart(2, '0')}`;
+      let filename = `ePPGBM_${format.id.replace('-', '')}_${(namaPosyandu || 'semua_posyandu').replace(/\s+/g, '_')}_${periode}.xlsx`;
       const disposition = response.headers['content-disposition'];
       if (disposition && disposition.indexOf('attachment') !== -1) {
         const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
@@ -150,8 +154,10 @@ const LaporanLayout = () => {
 
       toast.success(`${format.title} berhasil diunduh!`);
     } catch (error) {
-      console.error('Error downloading file:', error);
-      toast.error(`Gagal mengunduh ${format.title}. Hubungi administrator.`);
+      // Body error unduhan berupa Blob; dibaca agar alasan dari BE terlihat (mis. "Anda belum
+      // ditugaskan ke Posyandu manapun."), bukan sekadar "Hubungi administrator".
+      const alasan = await pesanErrorApiBlob(error, 'Terjadi kesalahan pada server. Hubungi administrator.');
+      toast.error(`Gagal mengunduh ${format.title}: ${alasan}`);
     } finally {
       setDownloadingId(null);
     }

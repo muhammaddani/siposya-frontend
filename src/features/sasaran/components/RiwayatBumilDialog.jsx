@@ -35,7 +35,10 @@ const RiwayatBumilDialog = ({ id, nama, isOpen, onClose }) => {
   const [selectedKehamilanId, setSelectedKehamilanId] = useState(null);
   const queryClient = useQueryClient();
 
-  const isExecutiveRole = ['kepala_puskesmas', 'koordinator_imunisasi', 'koordinator_gizi', 'admin'].includes(user?.role);
+  // Hanya petugas pelayanan (sesuai route BE Meja 2-5) yang membuka drawer pelayanan; role lain,
+  // termasuk petugas gizi, membuka Resume (baca saja). Dulu petugas gizi mendapat drawer yang
+  // tampak bisa diisi lalu ditolak 403.
+  const bisaMelayani = ['kader', 'bidan', 'nakes'].includes(user?.role);
 
   const { data, isLoading } = useQuery({
     queryKey: ['riwayat', 'bumil', id],
@@ -52,7 +55,7 @@ const RiwayatBumilDialog = ({ id, nama, isOpen, onClose }) => {
         ? <Badge className="bg-purple-100 text-purple-700 hover:bg-purple-100 border-none">Selesai</Badge>
         : <Badge className="bg-pink-100 text-pink-700 hover:bg-pink-100 border-none">Selesai</Badge>;
     }
-    if (status === 'mangkir') return <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-none">Belum Hadir</Badge>;
+    if (status === 'mangkir') return <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-none">Tidak Hadir</Badge>;
     return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100 border-none">Belum Selesai</Badge>;
   };
 
@@ -248,7 +251,7 @@ const RiwayatBumilDialog = ({ id, nama, isOpen, onClose }) => {
       </Dialog>
 
       {selectedKunjungan && (
-        isExecutiveRole ? (
+        !bisaMelayani ? (
           selectedKunjungan._type === 'nifas' ? (
             <ResumeKunjunganNifasDialog
               isOpen={!!selectedKunjungan}

@@ -754,7 +754,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       });
       expect(res.status()).toBe(403);
       const body = await res.json();
-      expect(body.message).toContain('Hak menghapus rekam medis MPASI secara permanen HANYA dimiliki oleh Ahli Gizi');
+      expect(body.message).toContain('Hak menghapus rekam medis MPASI HANYA dimiliki oleh Ahli Gizi');
     }
 
     // Petugas Gizi Assigned BERHASIL

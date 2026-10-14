@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { pesanErrorApi } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,11 +68,7 @@ const Profile = () => {
       updateUser(response.data.data); // Update global state
       toast.success('Profil berhasil diperbarui!');
     } catch (error) {
-      if (error.response?.status === 422) {
-        toast.error('Data tidak valid atau username sudah digunakan.');
-      } else {
-        toast.error('Gagal memperbarui profil.');
-      }
+      toast.error(pesanErrorApi(error, 'Gagal memperbarui profil.'));
     }
   };
 

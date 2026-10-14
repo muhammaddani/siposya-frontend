@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Loader2, Scale, PenTool, Syringe, MessageSquareHeart, Lock, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { formatUsiaKehamilan } from '@/lib/utils';
+import { formatUsiaKehamilan, pesanErrorApi } from '@/lib/utils';
 import api from '@/lib/axios';
 
 import {
@@ -19,6 +19,7 @@ import FormMeja2 from './bumil/FormMeja2';
 import FormMeja3 from './bumil/FormMeja3';
 import FormMeja4 from './bumil/FormMeja4';
 import FormMeja5 from './bumil/FormMeja5';
+import { alasanBacaSaja } from '../aksesPelayanan';
 
 const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnly: isReadOnlyProp }) => {
   const { user } = useAuth();
@@ -38,8 +39,8 @@ const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
     try {
       const response = await api.get(`/kunjungan/bumil/${kunjungan.id}`);
       setDetailKunjungan(response.data.data);
-    } catch {
-      toast.error('Gagal memuat detail rekam medis kunjungan.');
+    } catch (error) {
+      toast.error(pesanErrorApi(error, 'Gagal memuat detail rekam medis kunjungan.'));
       onClose();
     } finally {
       setIsLoading(false);
@@ -76,7 +77,9 @@ const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
   }
 
   // Read only jika diberikan lewat prop (petugas gizi) ATAU terkunci (lewat hari/selesai kemarin) DAN user bukan bidan
-  const isReadOnly = isReadOnlyProp || (isLockedForKader && user?.role !== 'bidan');
+  // Kondisi yang pasti ditolak BE tetapi tidak tercakup aturan per meja (mangkir, posyandu lain).
+  const alasanHanyaBaca = alasanBacaSaja(detailKunjungan, user);
+  const isReadOnly = isReadOnlyProp || !!alasanHanyaBaca || (isLockedForKader && user?.role !== 'bidan');
 
   const handleStepSuccess = () => {
     fetchDetail();
@@ -148,6 +151,12 @@ const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
             <Loader2 className="h-8 w-8 animate-spin text-pink-600" />
           </div>
         ) : (
+          <>
+          {alasanHanyaBaca && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {alasanHanyaBaca}
+            </div>
+          )}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full mt-2">
             <TabsList className="flex w-full h-auto min-h-[56px] gap-1 p-1 bg-slate-100/80 rounded-xl">
               <TabsTrigger value="meja2" className="flex flex-col flex-1 text-xs py-2 h-full rounded-lg data-[state=active]:text-yellow-700 data-[state=active]:bg-yellow-50">
@@ -203,6 +212,7 @@ const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
               </TabsContent>
             </div>
           </Tabs>
+          </>
         )}
         </div>
       </DialogContent>

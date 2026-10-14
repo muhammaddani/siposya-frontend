@@ -18,6 +18,8 @@ import FormMeja2 from './nifas/FormMeja2';
 import FormMeja3 from './nifas/FormMeja3';
 import FormMeja4 from './nifas/FormMeja4';
 import FormMeja5 from './nifas/FormMeja5';
+import { alasanBacaSaja } from '../aksesPelayanan';
+import { pesanErrorApi } from '@/lib/utils';
 
 const PelayananNifasDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnly: isReadOnlyProp }) => {
   const { user } = useAuth();
@@ -37,8 +39,8 @@ const PelayananNifasDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
     try {
       const response = await api.get(`/kunjungan/nifas/${kunjungan.id}`);
       setDetailKunjungan(response.data.data);
-    } catch {
-      toast.error('Gagal memuat detail rekam medis kunjungan Nifas.');
+    } catch (error) {
+      toast.error(pesanErrorApi(error, 'Gagal memuat detail rekam medis kunjungan Nifas.'));
       onClose();
     } finally {
       setIsLoading(false);
@@ -73,7 +75,9 @@ const PelayananNifasDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
       }
   }
 
-  const isReadOnly = isReadOnlyProp || (isLockedForKader && user?.role !== 'bidan');
+  // Kondisi yang pasti ditolak BE tetapi tidak tercakup aturan per meja (mangkir, posyandu lain).
+  const alasanHanyaBaca = alasanBacaSaja(detailKunjungan, user);
+  const isReadOnly = isReadOnlyProp || !!alasanHanyaBaca || (isLockedForKader && user?.role !== 'bidan');
 
   const handleStepSuccess = () => {
     fetchDetail();
@@ -115,7 +119,13 @@ const PelayananNifasDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
 
             <span className="text-sm font-medium text-slate-500 mb-1">Kunjungan:</span>
             <DialogTitle className="text-xl font-semibold text-slate-800 truncate pr-8">
-              {kunjungan?.sasaran_nifas?.nama_ibu || kunjungan?.ibu_hamil?.nama_ibu || 'Memuat...'}
+              {/* Bentuk data berbeda per pintu masuk: antrean & sweeping membawa kehamilan.ibu,
+                  dialog Riwayat membawa ibu_hamil. Field sasaran_nifas tidak pernah ada di BE. */}
+              {kunjungan?.kehamilan?.ibu?.nama_ibu
+                || detailKunjungan?.kehamilan?.ibu?.nama_ibu
+                || kunjungan?.ibu_hamil?.nama_ibu
+                || kunjungan?._nama
+                || 'Memuat...'}
             </DialogTitle>
             
             <DialogDescription render={<div />} className="flex flex-col sm:flex-row sm:items-center justify-between mt-1 gap-2">
@@ -146,11 +156,17 @@ const PelayananNifasDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 pt-0 sm:pt-0">
 
-        {isLoading || !kunjungan ? (
+        {isLoading || !detailKunjungan ? (
           <div className="flex justify-center items-center h-48">
             <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
           </div>
         ) : (
+          <>
+          {alasanHanyaBaca && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {alasanHanyaBaca}
+            </div>
+          )}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full mt-2">
             <TabsList className="flex w-full h-auto min-h-[56px] gap-1 p-1 bg-slate-100/80 rounded-xl">
               <TabsTrigger value="meja2" className="flex flex-col flex-1 text-xs py-2 h-full rounded-lg data-[state=active]:text-yellow-700 data-[state=active]:bg-yellow-50">
@@ -218,6 +234,7 @@ const PelayananNifasDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
               </TabsContent>
             </div>
           </Tabs>
+          </>
         )}
         </div>
       </DialogContent>

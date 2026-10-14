@@ -37,6 +37,8 @@ const DaftarMangkir = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch] = useDebounce(searchTerm, 500);
   const [isSubmitting, setIsSubmitting] = useState(null);
+  // Kunjungan Rumah tidak bisa dibatalkan dari aplikasi, jadi selalu dikonfirmasi dulu.
+  const [konfirmasiSweeping, setKonfirmasiSweeping] = useState(null); // { id, tipe, nama }
   
   // State untuk Sweeping
   const [sweepingBalitaKunjungan, setSweepingBalitaKunjungan] = useState(null);
@@ -71,7 +73,7 @@ const DaftarMangkir = () => {
 
   const totalMangkir = filteredBalita.length + filteredBumil.length + filteredNifas.length;
 
-  const handleHubungiWa = (nama, noHp, tipe) => {
+  const handleHubungiWa = (nama, noHp, tipe, isPermanen = false) => {
     if (!noHp) {
       toast.error('Nomor WhatsApp tidak tersedia untuk sasaran ini.');
       return;
@@ -87,7 +89,9 @@ const DaftarMangkir = () => {
     if (tipe === 'bumil') sasaranName = 'Ibu Hamil';
     if (tipe === 'nifas') sasaranName = 'Ibu Nifas';
 
-    const pesan = `Halo Bapak/Ibu dari ${nama}, kami dari Posyandu mengingatkan bahwa hari ini ada jadwal pelayanan Posyandu (${sasaranName}). Kami tunggu kehadirannya ya, terima kasih!`;
+    const pesan = isPermanen
+      ? `Halo Bapak/Ibu dari ${nama}, kami dari Posyandu ingin menanyakan kabar karena ${nama} belum hadir pada jadwal pelayanan Posyandu (${sasaranName}) bulan ini. Petugas kami dapat melakukan kunjungan rumah. Terima kasih!`
+      : `Halo Bapak/Ibu dari ${nama}, kami dari Posyandu mengingatkan bahwa hari ini ada jadwal pelayanan Posyandu (${sasaranName}). Kami tunggu kehadirannya ya, terima kasih!`;
     const waUrl = `https://wa.me/${formattedHp}?text=${encodeURIComponent(pesan)}`;
 
     window.open(waUrl, '_blank');
@@ -211,7 +215,7 @@ const DaftarMangkir = () => {
                     </div>
                     <div className="flex flex-col gap-2 shrink-0 min-w-[110px] sm:min-w-[130px]">
                       {b.is_permanen ? (
-                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || isSubmitting === `balita-${b.kunjungan_id}`} onClick={() => handleKunjunganRumah(b.kunjungan_id, 'balita')}>
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || isSubmitting === `balita-${b.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: b.kunjungan_id, tipe: 'balita', nama: b.nama_anak })}>
                           {isSubmitting === `balita-${b.kunjungan_id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <span className="text-xs">Kunjungan Rumah</span>}
                         </Button>
                       ) : isSubmitting === `balita-${b.id}` ? (
@@ -247,7 +251,7 @@ const DaftarMangkir = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleHubungiWa(b.nama_anak, b.hp_ortu, 'balita')}
+                        onClick={() => handleHubungiWa(b.nama_anak, b.hp_ortu, 'balita', b.is_permanen)}
                         className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
                         disabled={!b.hp_ortu}
                         title="Hubungi via WhatsApp"
@@ -292,7 +296,7 @@ const DaftarMangkir = () => {
                     </div>
                     <div className="flex flex-col gap-2 shrink-0 min-w-[110px] sm:min-w-[130px]">
                       {b.is_permanen ? (
-                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || isSubmitting === `bumil-${b.kunjungan_id}`} onClick={() => handleKunjunganRumah(b.kunjungan_id, 'bumil')}>
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || isSubmitting === `bumil-${b.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: b.kunjungan_id, tipe: 'bumil', nama: b.nama_ibu })}>
                           {isSubmitting === `bumil-${b.kunjungan_id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <span className="text-xs">Kunjungan Rumah</span>}
                         </Button>
                       ) : isSubmitting === `bumil-${b.id}` ? (
@@ -301,7 +305,7 @@ const DaftarMangkir = () => {
                         </Button>
                       ) : (
                         <AlertDialog>
-                          <AlertDialogTrigger render={<Button size="sm" className="bg-pink-600 hover:bg-pink-700 h-8 w-full" />}>
+                          <AlertDialogTrigger render={<Button size="sm" className="bg-pink-600 hover:bg-pink-700 h-8 w-full" disabled={user?.role !== 'kader'} />}>
                             <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /><span className="text-xs">Hadir</span>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
@@ -328,7 +332,7 @@ const DaftarMangkir = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleHubungiWa(b.nama_ibu, b.no_telp, 'bumil')}
+                        onClick={() => handleHubungiWa(b.nama_ibu, b.no_telp, 'bumil', b.is_permanen)}
                         className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
                         disabled={!b.no_telp}
                         title="Hubungi via WhatsApp"
@@ -373,7 +377,7 @@ const DaftarMangkir = () => {
                     </div>
                     <div className="flex flex-col gap-2 shrink-0 min-w-[110px] sm:min-w-[130px]">
                       {item.is_permanen ? (
-                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || isSubmitting === `nifas-${item.kunjungan_id}`} onClick={() => handleKunjunganRumah(item.kunjungan_id, 'nifas')}>
+                        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || isSubmitting === `nifas-${item.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: item.kunjungan_id, tipe: 'nifas', nama: item.nama_ibu })}>
                           {isSubmitting === `nifas-${item.kunjungan_id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <span className="text-xs">Kunjungan Rumah</span>}
                         </Button>
                       ) : isSubmitting === `nifas-${item.id}` ? (
@@ -390,7 +394,7 @@ const DaftarMangkir = () => {
                               <AlertDialogTitle>Konfirmasi Kehadiran Ibu Nifas</AlertDialogTitle>
                               <AlertDialogDescription>
                                 Apakah Anda yakin ingin mencatat kehadiran <b>{item.nama_ibu}</b> hari ini?
-                                Ibu Nifas ini akan otomatis masuk ke antrean <b>Medis/Tindakan</b>.
+                                Ibu Nifas ini akan otomatis masuk ke antrean <b>Ukur</b>.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
@@ -409,7 +413,7 @@ const DaftarMangkir = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleHubungiWa(item.nama_ibu, item.no_telp, 'nifas')}
+                        onClick={() => handleHubungiWa(item.nama_ibu, item.no_telp, 'nifas', item.is_permanen)}
                         className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
                         disabled={!item.no_telp}
                         title="Hubungi via WhatsApp"
@@ -436,6 +440,35 @@ const DaftarMangkir = () => {
         }}
         isReadOnly={user?.role === 'petugas_gizi'}
       />
+
+      <AlertDialog open={!!konfirmasiSweeping} onOpenChange={(open) => { if (!open) setKonfirmasiSweeping(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mulai Kunjungan Rumah?</AlertDialogTitle>
+            <AlertDialogDescription render={<div />} className="space-y-2">
+              <p>Mulai kunjungan rumah (sweeping) untuk <b>{konfirmasiSweeping?.nama}</b>?</p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>Status berubah menjadi <b>Kunjungan Rumah</b> dan sasaran masuk antrean pelayanan.</li>
+                <li>Bila belum ada pengukuran, tanggal kunjungan dicatat <b>hari ini</b>.</li>
+                <li>Tindakan ini <b>tidak dapat dibatalkan</b> dari aplikasi.</li>
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-amber-600 hover:bg-amber-700"
+              onClick={() => {
+                const { id, tipe } = konfirmasiSweeping;
+                setKonfirmasiSweeping(null);
+                handleKunjunganRumah(id, tipe);
+              }}
+            >
+              Ya, Mulai Kunjungan Rumah
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Drawer Pelayanan Bumil (Mode Sweeping) */}
       <PelayananBumilDrawer

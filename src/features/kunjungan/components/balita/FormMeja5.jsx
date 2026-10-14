@@ -5,7 +5,7 @@ import { CheckCircle, Loader2, Utensils, Egg, Milk, Wheat, Carrot, Apple, Bean, 
 import api from '@/lib/axios';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
-import { calculateAgeInMonths, parseDate, todayLocal } from '@/lib/utils';
+import { calculateAgeInMonths, parseDate, todayLocal, pesanErrorApi, terapkanErrorField } from '@/lib/utils';
 
 const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -165,14 +165,12 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
       toast.success('Penyuluhan selesai. Kunjungan tuntas!');
       onSuccess();
     } catch (error) {
-      if (error.response?.status === 422 && error.response?.data?.errors) {
-        const backendErrors = error.response.data.errors;
-        for (const key in backendErrors) {
-          setError(key, { type: 'server', message: backendErrors[key][0] });
-        }
+      // Pesan BE didahulukan; dulu teks axios ("Request failed with status code 403") menutupi
+      // alasan seperti "Langkah 5 hanya boleh dilakukan oleh Kader" atau "data dikunci".
+      if (terapkanErrorField(error, setError)) {
         toast.error('Terdapat isian yang tidak valid, mohon periksa form.');
       } else {
-        toast.error(error.message || error.response?.data?.message || 'Terjadi kesalahan saat menyimpan data.');
+        toast.error(pesanErrorApi(error, 'Terjadi kesalahan saat menyimpan data.'));
       }
     } finally {
       setIsSubmitting(false);

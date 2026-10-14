@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import ProtectedRoute from '../components/layout/ProtectedRoute';
 import { defaultPathForRole } from './defaultPath';
+import { ROLE_HALAMAN } from './roles';
 import MainLayout from '../components/layout/MainLayout';
 import { useAuth } from '../hooks/useAuth';
 
@@ -53,38 +54,44 @@ const AppRoutes = () => {
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             {/* Dashboard untuk Global Roles dan Bidan */}
-            <Route element={<ProtectedRoute allowedRoles={['kepala_puskesmas', 'bidan', 'koordinator_imunisasi', 'koordinator_gizi']} />}>
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/dashboard']} />}>
               <Route path="/dashboard" element={<Dashboard />} />
             </Route>
             
             <Route path="/profil" element={<Profile />} />
             
-            <Route path="/kunjungan" element={<KunjunganLayout />} />
-            <Route path="/sasaran" element={<SasaranLayout />} />
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/kunjungan']} />}>
+              <Route path="/kunjungan" element={<KunjunganLayout />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/sasaran']} />}>
+              <Route path="/sasaran" element={<SasaranLayout />} />
+            </Route>
             {/* Monitoring MPASI Khusus Gizi */}
-            <Route element={<ProtectedRoute allowedRoles={['petugas_gizi', 'koordinator_gizi']} />}>
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/mpasi']} />}>
               <Route path="/mpasi" element={<MpasiPage />} />
             </Route>
-            <Route path="/laporan" element={<LaporanLayout />} />
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/laporan']} />}>
+              <Route path="/laporan" element={<LaporanLayout />} />
+            </Route>
             <Route path="/kalender" element={<KalenderOperasional />} />
             
             {/* Jadwal Posyandu (Imunisasi) - Koord Imunisasi */}
-            <Route element={<ProtectedRoute allowedRoles={['koordinator_imunisasi']} />}>
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/jadwal']} />}>
               <Route path="/jadwal" element={<JadwalManagement />} />
             </Route>
 
             {/* Jadwal MPASI - Koord Gizi */}
-            <Route element={<ProtectedRoute allowedRoles={['koordinator_gizi']} />}>
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/jadwal-mpasi']} />}>
               <Route path="/jadwal-mpasi" element={<JadwalMpasiManagement />} />
             </Route>
 
             {/* Pusat Persetujuan - Khusus Kepala Puskesmas */}
-            <Route element={<ProtectedRoute allowedRoles={['kepala_puskesmas']} />}>
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/persetujuan']} />}>
               <Route path="/persetujuan" element={<PusatPersetujuan />} />
             </Route>
             
             {/* Route khusus Admin */}
-            <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+            <Route element={<ProtectedRoute allowedRoles={ROLE_HALAMAN['/admin']} />}>
               <Route path="/admin/audit" element={<AuditLog />} />
               <Route path="/admin/users" element={<UserManagement />} />
               <Route path="/admin/posyandu" element={<PosyanduManagement />} />

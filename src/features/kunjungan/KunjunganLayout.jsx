@@ -98,7 +98,7 @@ const KunjunganLayout = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Pelayanan Kunjungan</h1>
           <p className="text-sm text-slate-500 mt-1 hidden md:block">
-            Pantau dan kelola antrean kunjungan posyandu hari ini secara langsung.
+            Pantau dan kelola antrean serta kunjungan posyandu bulan ini (sesi posyandu dan kunjungan rumah).
           </p>
         </div>
         <div className="w-full lg:w-auto shrink-0 min-w-[280px]">

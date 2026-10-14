@@ -31,6 +31,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { pesanErrorApi } from '@/lib/utils';
 
 const userSchema = z.object({
   id: z.number().optional().nullable(),
@@ -214,8 +215,8 @@ const UserManagement = () => {
       toast.success('Akun berhasil dihapus');
       queryClient.invalidateQueries({ queryKey: ['master', 'user'] });
       setDeleteDialog({ isOpen: false, id: null, nama: '' });
-    } catch {
-      toast.error('Gagal menghapus pengguna');
+    } catch (error) {
+      toast.error(pesanErrorApi(error, 'Gagal menghapus pengguna'));
     }
   };
 

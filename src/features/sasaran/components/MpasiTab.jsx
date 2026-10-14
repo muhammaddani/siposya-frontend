@@ -271,7 +271,7 @@ const MpasiTab = ({ id }) => {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus Catatan MPASI?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tindakan ini tidak dapat dibatalkan. Catatan MPASI untuk tanggal {deleteItem ? new Date(deleteItem.tanggal_monitoring).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : ''} akan dihapus permanen.
+              Tindakan ini tidak dapat dibatalkan dari aplikasi. Catatan MPASI untuk tanggal {deleteItem ? new Date(deleteItem.tanggal_monitoring).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : ''} akan dihapus.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

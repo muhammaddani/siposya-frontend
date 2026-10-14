@@ -144,3 +144,47 @@ export function ringkasHasilMassal(results, labels = []) {
 export function pesanGagalMassal(gagal) {
   return gagal.map(g => (g.label ? `${g.label}: ${g.pesan}` : g.pesan)).join(' • ');
 }
+
+/**
+ * Pesan error untuk pengguna dari error axios: pesan dari BE, BUKAN teks bawaan axios
+ * ("Request failed with status code 403"). Respons dengan `errors` (validasi) -> pesan field
+ * pertama; tanpa `errors` (errorResponse, abort, middleware role) -> `message`.
+ * Error non-axios (mis. new Error(pesanBE) yang dilempar sendiri) memakai pesannya.
+ */
+export function pesanErrorApi(error, fallback = 'Terjadi kesalahan. Silakan coba lagi.') {
+  if (!error?.response) {
+    if (error && !error.isAxiosError && error.message) return error.message;
+    return 'Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.';
+  }
+  const data = error.response.data;
+  if (data && typeof data === 'object' && !(data instanceof Blob)) {
+    if (data.errors && typeof data.errors === 'object') {
+      const pertama = Object.values(data.errors)[0];
+      if (Array.isArray(pertama) && pertama[0]) return pertama[0];
+    }
+    if (data.message) return data.message;
+  }
+  return fallback;
+}
+
+/** Pasang error validasi BE ke field react-hook-form. Mengembalikan true bila ada error field. */
+export function terapkanErrorField(error, setError) {
+  const errors = error?.response?.data?.errors;
+  if (!errors || typeof errors !== 'object') return false;
+  Object.entries(errors).forEach(([key, pesan]) => setError(key, { type: 'server', message: Array.isArray(pesan) ? pesan[0] : String(pesan) }));
+  return true;
+}
+
+/** Seperti pesanErrorApi untuk unduhan (responseType 'blob'): body error JSON dibaca dari Blob. */
+export async function pesanErrorApiBlob(error, fallback) {
+  const data = error?.response?.data;
+  if (data instanceof Blob) {
+    try {
+      const json = JSON.parse(await data.text());
+      return pesanErrorApi({ ...error, response: { ...error.response, data: json } }, fallback);
+    } catch {
+      // Bukan JSON (mis. halaman error proxy): pakai fallback.
+    }
+  }
+  return pesanErrorApi(error, fallback);
+}

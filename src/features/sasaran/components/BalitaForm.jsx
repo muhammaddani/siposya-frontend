@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { todayLocal, hitungUsiaKehamilan } from '@/lib/utils';
+import { todayLocal, hitungUsiaKehamilan, pesanErrorApi, terapkanErrorField } from '@/lib/utils';
 
 const balitaSchema = z.object({
   nik: z.string().length(16, 'NIK harus tepat 16 digit angka').regex(/^\d+$/, 'NIK hanya boleh berisi angka'),
@@ -190,14 +190,12 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
           return;
         }
 
-        // Tampilkan error validasi dari backend jika masih ada yang lolos Zod
-        const backendErrors = error.response.data.errors;
-        for (const key in backendErrors) {
-          setError(key, { type: 'server', message: backendErrors[key][0] });
-        }
-        toast.error('Terdapat data yang tidak valid, mohon periksa isian form.');
+        // 422 tanpa `errors` (mis. "Ibu masih memiliki kehamilan aktif") membawa alasan di `message`.
+        toast.error(terapkanErrorField(error, setError)
+          ? 'Terdapat data yang tidak valid, mohon periksa isian form.'
+          : pesanErrorApi(error, 'Gagal menyimpan data. Periksa isian form.'));
       } else {
-        toast.error(error.response?.data?.message || 'Gagal menyimpan data. Periksa isian form.');
+        toast.error(pesanErrorApi(error, 'Gagal menyimpan data. Periksa isian form.'));
       }
     } finally {
       setIsSubmitting(false);
