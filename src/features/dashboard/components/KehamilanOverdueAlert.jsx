@@ -11,7 +11,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
-import { formatDate } from '@/lib/utils';
+import { formatDate, calculateGestationalAgeWeeks } from '@/lib/utils';
 
 export default function KehamilanOverdueAlert() {
   const [overdueList, setOverdueList] = useState([]);
@@ -56,10 +56,10 @@ export default function KehamilanOverdueAlert() {
             <AlertCircle className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1 pt-0.5">
-            <h3 className="font-semibold text-sm">Peringatan: Kehamilan Overdue</h3>
+            <h3 className="font-semibold text-sm">Perlu Konfirmasi Persalinan</h3>
             <p className="text-white/90 text-xs mt-1 leading-relaxed">
-              Ada {overdueList.length} ibu hamil yang usia kehamilannya sudah melebihi 9.5 bulan. 
-              Mohon segera periksa status persalinannya.
+              Ada {overdueList.length} ibu hamil dengan usia kehamilan 42 minggu atau lebih (HPHT + 294 hari).
+              Mohon pastikan apakah sudah bersalin.
             </p>
             <button 
               onClick={() => setIsOpen(true)}
@@ -86,8 +86,9 @@ export default function KehamilanOverdueAlert() {
               Tindakan Diperlukan
             </DialogTitle>
             <DialogDescription>
-              Kehamilan berikut telah melewati masa HPL wajar (9.5 - 12 bulan). 
-              Hubungi ibu bersangkutan atau perbarui data (Koreksi HPHT / Tutup Kehamilan).
+              Usia kehamilan berikut sudah 42 minggu atau lebih. Hubungi ibu bersangkutan atau perbarui data
+              (Koreksi HPHT / Tutup Kehamilan). Kehamilan yang tidak dikonfirmasi sampai 12 bulan sejak HPHT
+              akan ditutup otomatis sebagai &quot;Tidak Terpantau&quot;.
             </DialogDescription>
           </DialogHeader>
 
@@ -102,6 +103,7 @@ export default function KehamilanOverdueAlert() {
                     <h4 className="font-semibold text-slate-800">{bumil.nama_ibu}</h4>
                     <div className="text-sm text-slate-600 mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
                       <p>HPHT: <span className="font-medium text-slate-800">{hpht}</span></p>
+                      <p>Usia: <span className="font-medium text-slate-800">{activeKehamilan ? `${calculateGestationalAgeWeeks(activeKehamilan.hpht)} minggu` : '-'}</span></p>
                       <p>Posyandu: <span className="font-medium text-slate-800">{bumil.posyandu?.nama_posyandu}</span></p>
                       {bumil.no_telp && <p className="col-span-2">No. HP: {bumil.no_telp}</p>}
                     </div>
