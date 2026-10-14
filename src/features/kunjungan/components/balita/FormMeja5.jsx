@@ -5,23 +5,12 @@ import { CheckCircle, Loader2, Utensils, Egg, Milk, Wheat, Carrot, Apple, Bean, 
 import api from '@/lib/axios';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
+import { calculateAgeInMonths, parseDate, todayLocal } from '@/lib/utils';
 
 const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const calculateUmurBulan = (tglLahir, tglKunjungan) => {
-    if (!tglLahir) return 0;
-    const birthDate = new Date(tglLahir);
-    const visitDate = tglKunjungan ? new Date(tglKunjungan) : new Date();
-    let months = (visitDate.getFullYear() - birthDate.getFullYear()) * 12;
-    months -= birthDate.getMonth();
-    months += visitDate.getMonth();
-    if (visitDate.getDate() < birthDate.getDate()) {
-      months--;
-    }
-    return months < 0 ? 0 : months;
-  };
-  const umurBulan = calculateUmurBulan(initialData?.balita?.tgl_lahir, initialData?.tgl_kunjungan);
+  const umurBulan = calculateAgeInMonths(initialData?.balita?.tgl_lahir, initialData?.tgl_kunjungan);
 
   // Queries for MPASI
   const { data: jadwalMpasiData } = useQuery({
@@ -41,12 +30,12 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
     enabled: !!initialData?.balita?.id,
   });
 
-  const referenceDate = initialData?.tgl_kunjungan ? new Date(initialData.tgl_kunjungan) : new Date();
+  const referenceDate = initialData?.tgl_kunjungan ? parseDate(initialData.tgl_kunjungan) : new Date();
   const currentQuarter = Math.floor(referenceDate.getMonth() / 3) + 1;
   const currentYear = referenceDate.getFullYear();
 
   const todayString = referenceDate.toDateString();
-  const evaluasiHariIni = historiMpasiData?.find(e => new Date(e.tanggal_monitoring).toDateString() === todayString);
+  const evaluasiHariIni = historiMpasiData?.find(e => parseDate(e.tanggal_monitoring)?.toDateString() === todayString);
 
   // MPASI Logic
   const activeJadwalMpasi = jadwalMpasiData?.find(
@@ -57,13 +46,13 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const showMpasiForm = isUsiaMpasi && (isJadwalMpasiApproved || !!evaluasiHariIni);
 
   const isAlreadyEvaluated = historiMpasiData?.some(e => {
-    const d = new Date(e.tanggal_monitoring);
+    const d = parseDate(e.tanggal_monitoring);
     const q = Math.floor(d.getMonth() / 3) + 1;
     return q === currentQuarter && d.getFullYear() === currentYear;
   }) && !evaluasiHariIni;
 
   // Deteksi mode edit masa lalu (Historical Edit)
-  const isHistorical = initialData?.tgl_kunjungan && new Date(initialData.tgl_kunjungan).toDateString() !== new Date().toDateString();
+  const isHistorical = initialData?.tgl_kunjungan && parseDate(initialData.tgl_kunjungan).toDateString() !== new Date().toDateString();
 
   const { register, handleSubmit, setError, watch, reset } = useForm({
     defaultValues: {
@@ -132,7 +121,7 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
           const mpasiPayload = {
             balita_id: initialData?.balita?.id,
             jadwal_mpasi_id: activeJadwalMpasi?.id,
-            tanggal_monitoring: initialData?.tgl_kunjungan || new Date().toISOString().split('T')[0],
+            tanggal_monitoring: initialData?.tgl_kunjungan || todayLocal(),
             asi: data.evaluasi_asi,
             mpasi_sereal: data.mpasi_sereal,
             mpasi_kacang: data.mpasi_kacang,
@@ -151,15 +140,17 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
         } catch (mpasiError) {
           if (mpasiError.response?.status === 422) {
             throw new Error(mpasiError.response?.data?.message || 'Gagal menyimpan evaluasi MPASI', { cause: mpasiError });
-          } else {
-            console.error("Gagal menyimpan MPASI:", mpasiError);
           }
+          // Error lain (mis. 403: role tidak berhak mengisi MPASI saat sesi live) tidak memblokir
+          // penyelesaian Meja 5, tetapi petugas harus tahu MPASI tidak tersimpan.
+          console.error("Gagal menyimpan MPASI:", mpasiError);
+          toast.warning(`Evaluasi MPASI tidak tersimpan: ${mpasiError.response?.data?.message || 'kesalahan jaringan/server'}. Data penyuluhan tetap disimpan.`, { duration: 8000 });
         }
       }
 
       // 2. Submit Kunjungan (Edukasi)
       const edukasiPayload = {
-        mpasi_asi: data.mpasi_asi,
+        asi_eksklusif: data.asi_eksklusif,
         mt_pangan_lokal: data.mt_pangan_lokal,
         mpasi_mbs_prohe_sesuai: data.mpasi_mbs_prohe_sesuai,
         mbg: data.mbg,
