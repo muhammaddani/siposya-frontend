@@ -409,9 +409,9 @@ const DaftarMangkir = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleHubungiWa(item.nama_ibu, item.no_hp, 'nifas')}
+                        onClick={() => handleHubungiWa(item.nama_ibu, item.no_telp, 'nifas')}
                         className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
-                        disabled={!item.no_hp}
+                        disabled={!item.no_telp}
                         title="Hubungi via WhatsApp"
                       >
                         <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5" />

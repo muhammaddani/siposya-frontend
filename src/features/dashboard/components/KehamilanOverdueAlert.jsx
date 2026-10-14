@@ -11,6 +11,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
+import { formatDate } from '@/lib/utils';
 
 export default function KehamilanOverdueAlert() {
   const [overdueList, setOverdueList] = useState([]);
@@ -93,26 +94,26 @@ export default function KehamilanOverdueAlert() {
           <div className="flex-1 overflow-y-auto pr-2 mt-4 space-y-3">
             {overdueList.map((bumil, idx) => {
               const activeKehamilan = bumil.kehamilans?.find(k => k.status === 'aktif');
-              const hpht = activeKehamilan ? new Date(activeKehamilan.hpht).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : '-';
+              const hpht = activeKehamilan ? formatDate(activeKehamilan.hpht) : '-';
               
               return (
                 <div key={idx} className="bg-red-50/50 border border-red-100 rounded-lg p-4 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
                   <div>
-                    <h4 className="font-semibold text-slate-800">{bumil.nama_lengkap}</h4>
+                    <h4 className="font-semibold text-slate-800">{bumil.nama_ibu}</h4>
                     <div className="text-sm text-slate-600 mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
                       <p>HPHT: <span className="font-medium text-slate-800">{hpht}</span></p>
                       <p>Posyandu: <span className="font-medium text-slate-800">{bumil.posyandu?.nama_posyandu}</span></p>
-                      {bumil.no_hp && <p className="col-span-2">No. HP: {bumil.no_hp}</p>}
+                      {bumil.no_telp && <p className="col-span-2">No. HP: {bumil.no_telp}</p>}
                     </div>
                   </div>
                   
                   <div className="flex flex-row sm:flex-col gap-2 w-full sm:w-auto">
-                    {bumil.no_hp && (
+                    {bumil.no_telp && (
                       <Button 
                         size="sm" 
                         variant="outline" 
                         className="w-full justify-start text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border-emerald-200"
-                        onClick={() => window.open(`https://wa.me/${formatWA(bumil.no_hp)}`, '_blank')}
+                        onClick={() => window.open(`https://wa.me/${formatWA(bumil.no_telp)}`, '_blank')}
                       >
                         <ExternalLink className="w-3.5 h-3.5 mr-2" />
                         Hubungi
