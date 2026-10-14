@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, CalendarDays, Scaling, ShieldCheck, Bone, Info, Utensils, CheckCircle2 } from 'lucide-react';
 import api from '@/lib/axios';
-import { formatDate, calculateAgeInMonths } from '@/lib/utils';
+import { formatDate, calculateAgeInMonths, toLocalDateString } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -50,22 +50,13 @@ const ResumeKunjunganBalitaDialog = ({ isOpen, onClose, kunjungan }) => {
     if (!mpasiHistory || !tgl) return null;
     const historyArray = Array.isArray(mpasiHistory) ? mpasiHistory : [];
 
-    // Fungsi untuk mendapatkan YYYY-MM-DD sesuai zona waktu lokal pengguna
-    // Mencegah bug timezone (misal: "2026-10-02T17:00:00.000000Z" terpotong jadi "2026-10-02" padahal lokal "2026-10-03")
-    const getLocalYYYYMMDD = (dateStr) => {
-      if (!dateStr) return null;
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return String(dateStr).substring(0, 10);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
-
-    const targetDate = getLocalYYYYMMDD(tgl);
+    const targetDate = toLocalDateString(tgl);
     const balita = detailKunjungan?.balita || kunjungan?.balita;
     const targetUsiaBulan = kunjungan?.usia_bulan ?? (balita?.tgl_lahir ? calculateAgeInMonths(balita.tgl_lahir, tgl) : null);
 
     return historyArray.find(item => {
       // 1. Prioritaskan kecocokan tanggal yang akurat (Timezone-safe)
-      if (item.tanggal_monitoring && getLocalYYYYMMDD(item.tanggal_monitoring) === targetDate) {
+      if (item.tanggal_monitoring && toLocalDateString(item.tanggal_monitoring) === targetDate) {
         return true;
       }
       // 2. Fallback: Jika tanggal beda tipis, cocokkan berdasarkan umur (bulan)

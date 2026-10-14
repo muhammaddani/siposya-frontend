@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { todayLocal } from '@/lib/utils';
 
 const balitaSchema = z.object({
   nik: z.string().length(16, 'NIK harus tepat 16 digit angka').regex(/^\d+$/, 'NIK hanya boleh berisi angka'),
@@ -401,7 +402,7 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
                   <Input
                     id="tgl_lahir"
                     type="date"
-                    max={new Date().toISOString().split('T')[0]}
+                    max={todayLocal()}
                     {...register('tgl_lahir')}
                     className={errors.tgl_lahir ? 'border-red-500' : ''}
                   />

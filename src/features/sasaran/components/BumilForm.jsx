@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { todayLocal } from '@/lib/utils';
 
 const getBumilSchema = (requirePregnancy) => z.object({
   nik: z.string().length(16, 'NIK harus tepat 16 digit angka').regex(/^\d+$/, 'NIK hanya boleh berisi angka'),
@@ -319,7 +320,7 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
                       <Input
                         id="tanggal_lahir"
                         type="date"
-                        max={new Date().toISOString().split('T')[0]}
+                        max={todayLocal()}
                         {...register('tanggal_lahir')}
                         className={errors.tanggal_lahir ? 'border-red-500' : ''}
                       />
@@ -384,7 +385,7 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
                     <Input
                       id="hpht_pendaftaran"
                       type="date"
-                      max={new Date().toISOString().split('T')[0]}
+                      max={todayLocal()}
                       {...register('hpht_pendaftaran')}
                       className={errors.hpht_pendaftaran ? 'border-red-500' : ''}
                     />

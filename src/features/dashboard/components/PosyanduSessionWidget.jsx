@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { todayLocal } from '@/lib/utils';
 
 const PosyanduSessionWidget = () => {
   const { user, activePosyanduId, setActivePosyandu } = useAuthStore();
@@ -53,9 +54,8 @@ const PosyanduSessionWidget = () => {
       const res = await api.get('/jadwal-posyandu/current');
       const sessions = res.data.data;
 
-      const todayDate = new Date();
-      const offset = todayDate.getTimezoneOffset();
-      const todayString = new Date(todayDate.getTime() - (offset * 60 * 1000)).toISOString().split('T')[0];
+      // tanggal_sesi dikirim BE sebagai 'YYYY-MM-DD' (tanggal kalender lokal)
+      const todayString = todayLocal();
 
       // Auto-select posyandu jika activePosyanduId masih null
       let targetId = activePosyanduId;

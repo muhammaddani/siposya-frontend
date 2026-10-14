@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 // Removed missing checkbox import
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { todayLocal } from '@/lib/utils';
 
 const mpasiItems = [
   { id: 'asi', label: 'ASI (Air Susu Ibu)' },
@@ -41,7 +42,7 @@ const MpasiTab = ({ id }) => {
   });
 
   const defaultFormValues = useMemo(() => ({
-    tanggal_monitoring: new Date().toISOString().split('T')[0],
+    tanggal_monitoring: todayLocal(),
     catatan_tambahan: '',
     dapat_intervensi: false,
     ...mpasiItems.reduce((acc, curr) => ({ ...acc, [curr.id]: false }), {})

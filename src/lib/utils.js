@@ -5,9 +5,37 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parse tanggal dari API. Field tanggal (cast date) dikirim BE sebagai 'YYYY-MM-DD';
+ * `new Date('YYYY-MM-DD')` membacanya sebagai tengah malam UTC (07:00 WIB), jadi
+ * tanggal-saja dibaca sebagai tengah malam lokal. Datetime (created_at, dst.) tetap via Date.
+ */
+export function parseDate(value) {
+  if (!value) return null;
+  if (value instanceof Date) return value;
+  if (DATE_ONLY.test(value)) {
+    const [y, m, d] = value.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  return new Date(value);
+}
+
+/** Tanggal kalender lokal 'YYYY-MM-DD' (bukan toISOString yang memakai UTC). */
+export function toLocalDateString(date = new Date()) {
+  const d = parseDate(date);
+  if (!d || isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function todayLocal() {
+  return toLocalDateString(new Date());
+}
+
 export function formatDate(dateString) {
   if (!dateString) return '-';
-  const date = new Date(dateString);
+  const date = parseDate(dateString);
   return new Intl.DateTimeFormat('id-ID', {
     day: 'numeric',
     month: 'short',
@@ -29,8 +57,8 @@ export function formatDateTime(dateString) {
 
 export function calculateAgeInMonths(birthDateStr, endDateStr = null) {
   if (!birthDateStr) return 0;
-  const birth = new Date(birthDateStr);
-  const end = endDateStr ? new Date(endDateStr) : new Date();
+  const birth = parseDate(birthDateStr);
+  const end = endDateStr ? parseDate(endDateStr) : new Date();
   
   let months = (end.getFullYear() - birth.getFullYear()) * 12;
   months -= birth.getMonth();
@@ -44,8 +72,8 @@ export function calculateAgeInMonths(birthDateStr, endDateStr = null) {
 
 export function calculateGestationalAgeWeeks(hphtDateStr, endDateStr = null) {
   if (!hphtDateStr) return 0;
-  const hpht = new Date(hphtDateStr);
-  const end = endDateStr ? new Date(endDateStr) : new Date();
+  const hpht = parseDate(hphtDateStr);
+  const end = endDateStr ? parseDate(endDateStr) : new Date();
   
   const diffTime = Math.abs(end - hpht);
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -54,8 +82,8 @@ export function calculateGestationalAgeWeeks(hphtDateStr, endDateStr = null) {
 
 export function calculateNifasAgeDays(tanggalSelesaiStr, endDateStr = null) {
   if (!tanggalSelesaiStr) return 0;
-  const delivery = new Date(tanggalSelesaiStr);
-  const end = endDateStr ? new Date(endDateStr) : new Date();
+  const delivery = parseDate(tanggalSelesaiStr);
+  const end = endDateStr ? parseDate(endDateStr) : new Date();
   
   const diffTime = end - delivery;
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
