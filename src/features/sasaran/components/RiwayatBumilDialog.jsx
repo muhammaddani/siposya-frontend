@@ -27,6 +27,7 @@ import PelayananBumilDrawer from '@/features/kunjungan/components/PelayananBumil
 import ResumeKunjunganBumilDialog from './ResumeKunjunganBumilDialog';
 import PelayananNifasDrawer from '@/features/kunjungan/components/PelayananNifasDrawer';
 import ResumeKunjunganNifasDialog from './ResumeKunjunganNifasDialog';
+import PosyanduLainBadge from './PosyanduLainBadge';
 
 const RiwayatBumilDialog = ({ id, nama, isOpen, onClose }) => {
   const { user } = useAuth();
@@ -201,6 +202,7 @@ const RiwayatBumilDialog = ({ id, nama, isOpen, onClose }) => {
                                     <div className="flex items-center gap-2 text-slate-700">
                                       <CalendarDays className={`w-4 h-4 ${iconColor}`} />
                                       <span className="font-medium text-sm">{formatDate(dateStr)}</span>
+                                      <PosyanduLainBadge kunjungan={kunjungan} posyanduSaatIniId={data?.posyandu_id} />
                                     </div>
                                     <div className="flex items-center gap-3">
                                       {getStatusBadge(kunjungan.status_pelayanan, isNifas)}

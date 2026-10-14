@@ -22,6 +22,7 @@ import PelayananBalitaDrawer from '@/features/kunjungan/components/PelayananBali
 import ResumeKunjunganBalitaDialog from './ResumeKunjunganBalitaDialog';
 import KmsChart from './KmsChart';
 import MpasiTab from './MpasiTab';
+import PosyanduLainBadge from './PosyanduLainBadge';
 
 const RiwayatBalitaDialog = ({ id, nama, isOpen, onClose }) => {
   const { user } = useAuth();
@@ -112,6 +113,7 @@ const RiwayatBalitaDialog = ({ id, nama, isOpen, onClose }) => {
                                 <div className="flex items-center gap-2 text-slate-700">
                                   <CalendarDays className="w-4 h-4 text-teal-600" />
                                   <span className="font-medium text-sm">{formatDate(kunjungan.tgl_kunjungan)}</span>
+                                  <PosyanduLainBadge kunjungan={kunjungan} posyanduSaatIniId={data?.posyandu_id} />
                                 </div>
                                 <div className="flex items-center gap-3">
                                   {getStatusBadge(kunjungan.status_pelayanan)}
