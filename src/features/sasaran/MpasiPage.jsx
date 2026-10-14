@@ -22,18 +22,51 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { NikDisplay } from '@/components/ui/NikDisplay';
 
 import MpasiTab from './components/MpasiTab';
-import { calculateAgeInMonths } from '@/lib/utils';
+import { calculateAgeInMonths, parseDate, samaTriwulan, labelTriwulan, urutkanEvaluasiMpasi, ANGKA_ROMAWI } from '@/lib/utils';
 
+/*
+ * Kolom I-VII = pemeriksaan ke-1 s.d. ke-7 menurut urutan tanggal. Monitoring sekali per
+ * triwulan kalender di bulan mana pun, sehingga rentang usia 6-23 bulan (18 bulan) menyentuh
+ * paling banyak 7 triwulan. Kolom tidak dipetakan ke rentang usia 3 bulan (6-8, 9-11, ...):
+ * tanggal sesi tidak tetap, jadi satu rentang usia bisa berisi 0 atau 2 pemeriksaan.
+ */
+const JUMLAH_KOLOM = ANGKA_ROMAWI.length;
 
-const hasMpasiTriwulan = (balita, triwulanIndex) => {
-  if (!balita.evaluasi_mpasi || balita.evaluasi_mpasi.length === 0) return false;
-  return balita.evaluasi_mpasi.some(evaluasi => {
-    const ageMonths = calculateAgeInMonths(balita.tgl_lahir, evaluasi.tanggal_monitoring);
+const tanggalPendek = (value) =>
+  parseDate(value)?.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: '2-digit' }) ?? '-';
 
-    // triwulan 1: 6-8, 2: 9-11, 3: 12-14, 4: 15-17, 5: 18-20, 6: 21-23
-    const evalTriwulan = Math.floor((ageMonths - 6) / 3) + 1;
-    return evalTriwulan === triwulanIndex;
-  });
+const statusTriwulanIni = (balita) => {
+  const evaluasi = (balita.evaluasi_mpasi || []).find(e => samaTriwulan(e.tanggal_monitoring, new Date()));
+  if (evaluasi) return { status: 'sudah', evaluasi };
+  const umur = calculateAgeInMonths(balita.tgl_lahir);
+  return { status: umur >= 6 && umur <= 23 ? 'belum' : 'diluar_usia' };
+};
+
+const SelPemeriksaan = ({ evaluasi, ke }) => {
+  if (!evaluasi) return <span className="text-slate-300 font-medium">-</span>;
+  const tanggal = tanggalPendek(evaluasi.tanggal_monitoring);
+  const triwulan = labelTriwulan(evaluasi.tanggal_monitoring);
+  return (
+    <div className="flex flex-col items-center leading-tight" title={`Pemeriksaan ke-${ke}: ${tanggal} (${triwulan})`}>
+      <span className="text-xs font-semibold text-emerald-700 whitespace-nowrap">{tanggal}</span>
+      <span className="text-[10px] text-slate-500 whitespace-nowrap">{triwulan}</span>
+    </div>
+  );
+};
+
+const BadgeTriwulanIni = ({ balita }) => {
+  const { status, evaluasi } = statusTriwulanIni(balita);
+  if (status === 'sudah') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-semibold text-emerald-700 whitespace-nowrap" title={`Sudah diperiksa ${tanggalPendek(evaluasi.tanggal_monitoring)}`}>
+        <Check className="h-3 w-3" strokeWidth={3} /> Sudah
+      </span>
+    );
+  }
+  if (status === 'belum') {
+    return <span className="inline-flex rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-700 whitespace-nowrap">Belum</span>;
+  }
+  return <span className="text-slate-300 font-medium" title="Di luar usia 6-23 bulan">-</span>;
 };
 
 const MpasiPage = () => {
@@ -107,7 +140,7 @@ const MpasiPage = () => {
       <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Monitoring MPASI</h1>
-          <p className="hidden md:block text-sm text-slate-500 mt-1">Kelola kuesioner MPASI (Makanan Pendamping ASI) triwulanan untuk balita usia 6-23 bulan.</p>
+          <p className="hidden md:block text-sm text-slate-500 mt-1">Kelola kuesioner MPASI (Makanan Pendamping ASI) triwulanan untuk balita usia 6-23 bulan. Kolom I-VII adalah pemeriksaan ke-1 s.d. ke-7 menurut urutan tanggal; satu pemeriksaan per triwulan kalender.</p>
         </div>
       </div>
 
@@ -206,12 +239,13 @@ const MpasiPage = () => {
                   >
                     <div className="flex items-center gap-1">Usia Saat Ini {renderSortIcon("tgl_lahir")}</div>
                   </th>
-                  <th className="px-2 py-3 font-semibold text-slate-700 text-center">I</th>
-                  <th className="px-2 py-3 font-semibold text-slate-700 text-center">II</th>
-                  <th className="px-2 py-3 font-semibold text-slate-700 text-center">III</th>
-                  <th className="px-2 py-3 font-semibold text-slate-700 text-center">IV</th>
-                  <th className="px-2 py-3 font-semibold text-slate-700 text-center">V</th>
-                  <th className="px-2 py-3 font-semibold text-slate-700 text-center">VI</th>
+                  {ANGKA_ROMAWI.map((r, i) => (
+                    <th key={r} className="px-2 py-3 font-semibold text-slate-700 text-center" title={`Pemeriksaan ke-${i + 1} (urut tanggal)`}>{r}</th>
+                  ))}
+                  <th className="px-3 py-3 font-semibold text-slate-700 text-center whitespace-nowrap" title="Status pemeriksaan pada triwulan kalender berjalan">
+                    Triwulan Ini
+                    <div className="text-[10px] font-normal text-slate-500">{labelTriwulan(new Date())}</div>
+                  </th>
                   <th className="px-4 py-3 font-semibold text-slate-700 text-center w-32">Aksi</th>
                 </tr>
               </thead>
@@ -222,18 +256,15 @@ const MpasiPage = () => {
                       <td className="px-4 py-3"><Skeleton className="h-4 w-4" /></td>
                       <td className="px-4 py-3"><Skeleton className="h-4 w-48" /></td>
                       <td className="px-4 py-3"><Skeleton className="h-4 w-20" /></td>
-                      <td className="px-2 py-3 text-center"><Skeleton className="h-4 w-4 mx-auto" /></td>
-                      <td className="px-2 py-3 text-center"><Skeleton className="h-4 w-4 mx-auto" /></td>
-                      <td className="px-2 py-3 text-center"><Skeleton className="h-4 w-4 mx-auto" /></td>
-                      <td className="px-2 py-3 text-center"><Skeleton className="h-4 w-4 mx-auto" /></td>
-                      <td className="px-2 py-3 text-center"><Skeleton className="h-4 w-4 mx-auto" /></td>
-                      <td className="px-2 py-3 text-center"><Skeleton className="h-4 w-4 mx-auto" /></td>
+                      {Array.from({ length: JUMLAH_KOLOM + 1 }).map((_, k) => (
+                        <td key={k} className="px-2 py-3 text-center"><Skeleton className="h-4 w-8 mx-auto" /></td>
+                      ))}
                       <td className="px-4 py-3 text-right"><Skeleton className="h-8 w-24 ml-auto" /></td>
                     </tr>
                   ))
                 ) : data.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={JUMLAH_KOLOM + 4} className="px-6 py-12 text-center text-slate-500">
                       Tidak ada data balita ditemukan.
                     </td>
                   </tr>
@@ -250,15 +281,18 @@ const MpasiPage = () => {
                       <td className="px-4 py-3">
                         {calculateAgeInMonths(item.tgl_lahir)} bulan
                       </td>
-                      {[1, 2, 3, 4, 5, 6].map((tw) => (
-                        <td key={tw} className="px-2 py-3 text-center">
-                          {hasMpasiTriwulan(item, tw) ? (
-                            <Check className="h-4 w-4 text-emerald-600 mx-auto" strokeWidth={3} />
-                          ) : (
-                            <span className="text-slate-400 font-medium">-</span>
-                          )}
-                        </td>
-                      ))}
+                      {(() => {
+                        const urut = urutkanEvaluasiMpasi(item.evaluasi_mpasi);
+                        return ANGKA_ROMAWI.map((r, i) => (
+                          <td key={r} className="px-2 py-3 text-center">
+                            <SelPemeriksaan evaluasi={urut[i]} ke={i + 1} />
+                            {i === JUMLAH_KOLOM - 1 && urut.length > JUMLAH_KOLOM && (
+                              <div className="text-[10px] text-slate-500">+{urut.length - JUMLAH_KOLOM} lainnya</div>
+                            )}
+                          </td>
+                        ));
+                      })()}
+                      <td className="px-3 py-3 text-center"><BadgeTriwulanIni balita={item} /></td>
                       <td className="px-4 py-3 text-center">
                         <Button
                           size="sm"
@@ -301,15 +335,18 @@ const MpasiPage = () => {
                     <NikDisplay nik={item.nik} className="text-slate-500" />
                     <span className="font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">{calculateAgeInMonths(item.tgl_lahir)} bulan</span>
                   </div>
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {[1, 2, 3, 4, 5, 6].map(i => {
-                      const isChecked = hasMpasiTriwulan(item, i);
-                      return (
-                        <div key={i} className={`flex items-center justify-center w-8 h-8 rounded text-xs font-bold ${isChecked ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-50 text-slate-300'}`}>
-                          {['I', 'II', 'III', 'IV', 'V', 'VI'][i - 1]}
-                        </div>
-                      )
-                    })}
+                  <div className="flex items-center justify-between gap-2 text-xs mt-1">
+                    <span className="text-slate-500">Triwulan ini ({labelTriwulan(new Date())})</span>
+                    <BadgeTriwulanIni balita={item} />
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {urutkanEvaluasiMpasi(item.evaluasi_mpasi).map((evaluasi, i) => (
+                      <div key={evaluasi.id} className="flex flex-col items-center justify-center px-1.5 py-1 rounded bg-emerald-50 text-emerald-700 leading-tight" title={`Pemeriksaan ke-${i + 1} (${labelTriwulan(evaluasi.tanggal_monitoring)})`}>
+                        <span className="text-[10px] font-bold">{ANGKA_ROMAWI[i] ?? i + 1}</span>
+                        <span className="text-[10px] whitespace-nowrap">{tanggalPendek(evaluasi.tanggal_monitoring)}</span>
+                      </div>
+                    ))}
+                    {!item.evaluasi_mpasi?.length && <span className="text-xs text-slate-400">Belum ada pemeriksaan MPASI.</span>}
                   </div>
                   <div className="mt-2 pt-2 border-t border-slate-100 text-right">
                     <Button

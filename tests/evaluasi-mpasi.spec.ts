@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalRelatif, tanggalBulanMonitoringBerikutnya, geserTanggalSesi, geserTanggalSesiKeHariIni, cariEvaluasiHistoris } from './helpers/e2e';
+import { API_HOST, tanggalRelatif, tanggalTriwulanBerikutnya, geserTanggalSesi, geserTanggalSesiKeHariIni, cariEvaluasiHistoris } from './helpers/e2e';
 
 let adminToken: string;
 let kpsToken: string;
@@ -185,8 +185,8 @@ test.beforeAll(async ({ request }) => {
   //    - sesi sweeping: berlangsung lalu ditutup, kunjungan rumahnya dilakukan hari ini, lalu
   //      sesinya digeser ke kemarin (sweeping atas sesi yang sudah lewat);
   //    - sesi live: sesi hari ini yang sedang berlangsung.
-  //    Jadwal MPASI hanya sah di bulan Mar/Jun/Sep/Des, jadi keduanya dibuat di bulan monitoring
-  //    berikutnya (satu jadwal per bulan per posyandu) lalu digeser tanggalnya.
+  //    API menolak sesi lampau, satu jadwal posyandu per bulan, dan satu jadwal MPASI per
+  //    triwulan, jadi keduanya dibuat sah di dua triwulan mendatang lalu digeser tanggalnya.
   const buatJadwalDenganMpasi = async (tanggalSesi: string) => {
     let r = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
@@ -216,10 +216,10 @@ test.beforeAll(async ({ request }) => {
     return { jpId, mpasiId };
   };
 
-  const sesiSweeping = await buatJadwalDenganMpasi(tanggalBulanMonitoringBerikutnya(10, 1));
+  const sesiSweeping = await buatJadwalDenganMpasi(tanggalTriwulanBerikutnya(10, 1));
   jadwalPosyanduSweepingId = sesiSweeping.jpId;
   jadwalMpasiSweepingId = sesiSweeping.mpasiId;
-  const sesiLive = await buatJadwalDenganMpasi(tanggalBulanMonitoringBerikutnya(10, 2));
+  const sesiLive = await buatJadwalDenganMpasi(tanggalTriwulanBerikutnya(10, 2));
   jadwalPosyanduId = sesiLive.jpId;
   jadwalMpasiId = sesiLive.mpasiId;
 

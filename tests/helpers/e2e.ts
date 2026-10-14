@@ -28,22 +28,22 @@ export function tanggalRelatif(hari: number): string {
 }
 
 /**
- * Tanggal di bulan monitoring MPASI (Mar/Jun/Sep/Des) berikutnya, selalu di masa depan.
- * triwulanKe = 2 memberi bulan monitoring sesudahnya (untuk posyandu yang butuh dua jadwal,
- * karena satu posyandu hanya boleh punya satu jadwal per bulan).
+ * Tanggal di bulan PERTAMA triwulan kalender ke-`triwulanKe` sesudah triwulan berjalan, selalu
+ * di masa depan dan paling jauh tahun depan (batas jadwal). Monitoring MPASI boleh di bulan mana
+ * pun, tetapi satu posyandu hanya punya satu jadwal MPASI per triwulan (dan satu jadwal posyandu
+ * per bulan), jadi posyandu yang butuh beberapa jadwal memakai triwulanKe berbeda. Bulan pertama
+ * dipakai (bukan Mar/Jun/Sep/Des) agar e2e ikut membuktikan kunci bulan sudah dilepas.
  */
-export function tanggalBulanMonitoringBerikutnya(hari = 10, triwulanKe = 1): string {
+export function tanggalTriwulanBerikutnya(hari = 10, triwulanKe = 1): string {
   const now = new Date();
-  let bulan = now.getMonth() + 1; // 0-based; mulai dari bulan depan
-  while (bulan % 3 !== 2) bulan++;
-  bulan += 3 * (triwulanKe - 1);
-  return formatTanggal(new Date(now.getFullYear(), bulan, hari)); // Date menormalkan bulan > 11
+  const awalTriwulanIni = Math.floor(now.getMonth() / 3) * 3; // 0-based
+  return formatTanggal(new Date(now.getFullYear(), awalTriwulanIni + 3 * triwulanKe, hari)); // Date menormalkan bulan > 11
 }
 
 /**
  * Pindahkan tanggal jadwal posyandu ke hari ini. Dipakai untuk menguji alur "sesi hari ini"
- * yang butuh jadwal MPASI: jadwal dibuat & disetujui secara sah di bulan monitoring, lalu
- * digeser agar alurnya bisa diuji di bulan apa pun.
+ * yang butuh jadwal MPASI: jadwal dibuat & disetujui secara sah di tanggal mendatang (API
+ * menolak sesi lampau, dan satu posyandu hanya satu jadwal per bulan), lalu digeser.
  */
 export function geserTanggalSesiKeHariIni(jadwalPosyanduId: number): void {
   geserTanggalSesi(jadwalPosyanduId, tanggalRelatif(0));

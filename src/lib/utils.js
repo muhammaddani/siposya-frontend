@@ -29,12 +29,34 @@ export function toLocalDateString(date = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Monitoring MPASI hanya pada bulan akhir triwulan kalender (sama dengan BE JadwalMonitoringMpasi::BULAN_MONITORING). */
-export const BULAN_MONITORING_MPASI = [3, 6, 9, 12];
-
-export function isBulanMonitoringMpasi(value) {
+/**
+ * Triwulan kalender suatu tanggal. Monitoring MPASI sekali per triwulan kalender, di bulan
+ * mana pun (sama dengan BE JadwalMonitoringMpasi::diTriwulanYangSama).
+ */
+export function triwulanKalender(value) {
   const d = parseDate(value);
-  return !!d && BULAN_MONITORING_MPASI.includes(d.getMonth() + 1);
+  if (!d || isNaN(d.getTime())) return null;
+  return { triwulan: Math.floor(d.getMonth() / 3) + 1, tahun: d.getFullYear() };
+}
+
+export function samaTriwulan(a, b) {
+  const x = triwulanKalender(a);
+  const y = triwulanKalender(b);
+  return !!x && !!y && x.triwulan === y.triwulan && x.tahun === y.tahun;
+}
+
+/** 'TW3 2026' */
+export function labelTriwulan(value) {
+  const t = triwulanKalender(value);
+  return t ? `TW${t.triwulan} ${t.tahun}` : '-';
+}
+
+export const ANGKA_ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+
+/** Evaluasi MPASI urut kronologis: indeks 0 = pemeriksaan ke-1. */
+export function urutkanEvaluasiMpasi(list = []) {
+  return [...list].sort((a, b) =>
+    String(a.tanggal_monitoring).localeCompare(String(b.tanggal_monitoring)) || a.id - b.id);
 }
 
 export function todayLocal() {

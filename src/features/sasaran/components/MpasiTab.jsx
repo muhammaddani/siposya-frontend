@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 // Removed missing checkbox import
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { todayLocal } from '@/lib/utils';
+import { todayLocal, labelTriwulan, urutkanEvaluasiMpasi, ANGKA_ROMAWI } from '@/lib/utils';
 
 const mpasiItems = [
   { id: 'asi', label: 'ASI (Air Susu Ibu)' },
@@ -40,6 +40,11 @@ const MpasiTab = ({ id }) => {
     },
     enabled: !!id,
   });
+
+  const urutanKe = useMemo(
+    () => new Map(urutkanEvaluasiMpasi(data).map((evaluasi, i) => [evaluasi.id, i + 1])),
+    [data],
+  );
 
   const defaultFormValues = useMemo(() => ({
     tanggal_monitoring: todayLocal(),
@@ -197,18 +202,10 @@ const MpasiTab = ({ id }) => {
             {data?.map((item) => {
               return (
                 <div key={item.id} className="bg-white border rounded-xl p-4 shadow-sm relative hover:border-teal-300 transition-colors">
-                  {(() => {
-                    const triwulanIndex = Math.floor((item.umur_bulan - 6) / 3) + 1;
-                    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI'][triwulanIndex - 1];
-                    if (roman) {
-                      return (
-                        <div className="absolute top-0 left-0 bg-teal-600 text-white px-3 py-1 rounded-tl-xl rounded-br-lg font-bold text-xs z-10">
-                          Triwulan {roman}
-                        </div>
-                      );
-                    }
-                    return null;
-                  })()}
+                  {/* Pemeriksaan ke-n (urut tanggal, sama dengan kolom I-VII di Monitoring MPASI) + triwulan kalender. */}
+                  <div className="absolute top-0 left-0 bg-teal-600 text-white px-3 py-1 rounded-tl-xl rounded-br-lg font-bold text-xs z-10">
+                    Pemeriksaan {ANGKA_ROMAWI[urutanKe.get(item.id) - 1] ?? urutanKe.get(item.id)} · {labelTriwulan(item.tanggal_monitoring)}
+                  </div>
                   <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 flex items-center gap-1 sm:gap-2 z-10">
                     {!item.can_edit && user?.role === 'petugas_gizi' && new Date(item.tanggal_monitoring).toDateString() !== new Date().toDateString() && (
                       <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100/80 text-slate-600 text-[10px] font-medium border border-slate-200">

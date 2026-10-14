@@ -5,7 +5,7 @@ import { CheckCircle, Loader2, Utensils, Egg, Milk, Wheat, Carrot, Apple, Bean, 
 import api from '@/lib/axios';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
-import { calculateAgeInMonths, parseDate, todayLocal, pesanErrorApi, terapkanErrorField } from '@/lib/utils';
+import { calculateAgeInMonths, parseDate, samaTriwulan, todayLocal, pesanErrorApi, terapkanErrorField } from '@/lib/utils';
 
 const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,8 +32,6 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   });
 
   const referenceDate = initialData?.tgl_kunjungan ? parseDate(initialData.tgl_kunjungan) : new Date();
-  const currentQuarter = Math.floor(referenceDate.getMonth() / 3) + 1;
-  const currentYear = referenceDate.getFullYear();
 
   const todayString = referenceDate.toDateString();
   const evaluasiHariIni = historiMpasiData?.find(e => parseDate(e.tanggal_monitoring)?.toDateString() === todayString);
@@ -46,11 +44,8 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const isUsiaMpasi = umurBulan >= 6 && umurBulan <= 23;
   const showMpasiForm = isUsiaMpasi && (isJadwalMpasiApproved || !!evaluasiHariIni);
 
-  const isAlreadyEvaluated = historiMpasiData?.some(e => {
-    const d = parseDate(e.tanggal_monitoring);
-    const q = Math.floor(d.getMonth() / 3) + 1;
-    return q === currentQuarter && d.getFullYear() === currentYear;
-  }) && !evaluasiHariIni;
+  // Sekali per triwulan kalender (bulan bebas), sama dengan StoreEvaluasiMpasiRequest.
+  const isAlreadyEvaluated = historiMpasiData?.some(e => samaTriwulan(e.tanggal_monitoring, referenceDate)) && !evaluasiHariIni;
 
   // Deteksi mode edit masa lalu (Historical Edit)
   const isHistorical = initialData?.tgl_kunjungan && parseDate(initialData.tgl_kunjungan).toDateString() !== new Date().toDateString();

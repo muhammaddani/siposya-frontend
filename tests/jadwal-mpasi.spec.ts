@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalBulanMonitoringBerikutnya, geserTanggalSesi, tanggalRelatif } from './helpers/e2e';
+import { API_HOST, tanggalTriwulanBerikutnya, geserTanggalSesi, tanggalRelatif } from './helpers/e2e';
 
 async function getToken(req: any, username: string, password = 'password123') {
   const response = await req.post(`${API_HOST}/api/v1/auth/login`, {
@@ -96,21 +96,21 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
     const kiToken = await getToken(request, 'koord_imunisasi');
     res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(10), petugas: [] }
+      data: { posyandu_id: posyanduId, tanggal_sesi: tanggalTriwulanBerikutnya(10), petugas: [] }
     });
     jadwalPosyanduId = (await res.json()).data.id;
 
     // Jadwal Posyandu B di tanggal yang sama (untuk test bentrok petugas gizi)
     res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduBId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(10), petugas: [] }
+      data: { posyandu_id: posyanduBId, tanggal_sesi: tanggalTriwulanBerikutnya(10), petugas: [] }
     });
     jadwalPosyanduBId = (await res.json()).data.id;
 
     // Jadwal Posyandu yang ditolak (untuk M5B-04)
     res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(10, 2), petugas: [] }
+      data: { posyandu_id: posyanduId, tanggal_sesi: tanggalTriwulanBerikutnya(10, 2), petugas: [] }
     });
     jadwalPosyanduDitolakId = (await res.json()).data.id;
 
@@ -118,7 +118,7 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
     // tanggal valid lalu digeser ke bulan lalu.
     res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(10, 3), petugas: [] }
+      data: { posyandu_id: posyanduId, tanggal_sesi: tanggalTriwulanBerikutnya(10, 3), petugas: [] }
     });
     jadwalPosyanduLampauId = (await res.json()).data.id;
     geserTanggalSesi(jadwalPosyanduLampauId, tanggalRelatif(-30));
@@ -333,7 +333,7 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
 
     const resJ = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: pId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(20), petugas: [] }
+      data: { posyandu_id: pId, tanggal_sesi: tanggalTriwulanBerikutnya(20), petugas: [] }
     });
     const jId = (await resJ.json()).data.id;
 
@@ -374,7 +374,7 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
 
     const resJ = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: pId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(20), petugas: [] }
+      data: { posyandu_id: pId, tanggal_sesi: tanggalTriwulanBerikutnya(20), petugas: [] }
     });
     const jId = (await resJ.json()).data.id;
 
@@ -414,7 +414,7 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
 
     const resJ = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: pId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(20), petugas: [] }
+      data: { posyandu_id: pId, tanggal_sesi: tanggalTriwulanBerikutnya(20), petugas: [] }
     });
     const jId = (await resJ.json()).data.id;
 
@@ -466,7 +466,7 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
 
     const resJ = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: pId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(20), petugas: [] }
+      data: { posyandu_id: pId, tanggal_sesi: tanggalTriwulanBerikutnya(20), petugas: [] }
     });
     const jId = (await resJ.json()).data.id;
 
@@ -503,7 +503,7 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
 
     const resJ = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: pId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(20), petugas: [] }
+      data: { posyandu_id: pId, tanggal_sesi: tanggalTriwulanBerikutnya(20), petugas: [] }
     });
     const jId = (await resJ.json()).data.id;
 
@@ -540,7 +540,7 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
 
     const resJ = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: pId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(20), petugas: [] }
+      data: { posyandu_id: pId, tanggal_sesi: tanggalTriwulanBerikutnya(20), petugas: [] }
     });
     const jId = (await resJ.json()).data.id;
 
@@ -588,7 +588,7 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
 
     const resJp = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posDId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(25), petugas: [] }
+      data: { posyandu_id: posDId, tanggal_sesi: tanggalTriwulanBerikutnya(25), petugas: [] }
     });
     expect(resJp.status()).toBe(201);
     const jpId = (await resJp.json()).data.id;

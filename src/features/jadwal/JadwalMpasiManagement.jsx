@@ -62,7 +62,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { parseDate, isBulanMonitoringMpasi } from '@/lib/utils';
+import { parseDate, samaTriwulan } from '@/lib/utils';
 
 const jadwalSchema = z.object({
   jadwal_posyandu_id: z.string().min(1, "Jadwal Induk wajib dipilih"),
@@ -233,10 +233,12 @@ const JadwalMpasiManagement = () => {
         const sessionDate = parseDate(jp.tanggal_sesi);
         const isFutureOrToday = sessionDate >= today;
         
-        const isValid = jp.status === 'terjadwal' && jp.status_acc !== 'ditolak' && isFutureOrToday
-          && isBulanMonitoringMpasi(jp.tanggal_sesi);
-        const hasMpasi = jadwalMpasis.some(jm => String(jm.jadwal_posyandu_id) === String(jp.id) && jm.id !== editId);
-        return isValid && !hasMpasi;
+        const isValid = jp.status === 'terjadwal' && jp.status_acc !== 'ditolak' && isFutureOrToday;
+        // Satu jadwal MPASI per posyandu per triwulan kalender (bulan bebas), sama dengan BE.
+        const triwulanTerisi = jadwalMpasis.some(jm => jm.id !== editId && jm.jadwal_posyandu
+          && String(jm.jadwal_posyandu.posyandu_id) === String(jp.posyandu_id)
+          && samaTriwulan(jm.jadwal_posyandu.tanggal_sesi, jp.tanggal_sesi));
+        return isValid && !triwulanTerisi;
     }).sort((a, b) => new Date(a.tanggal_sesi) - new Date(b.tanggal_sesi));
   };
 
@@ -450,7 +452,7 @@ const JadwalMpasiManagement = () => {
                 </select>
               )}
               {!editId && !isViewOnly && (
-                <p className="text-xs text-slate-500">Hanya sesi posyandu di bulan Maret, Juni, September, dan Desember yang dapat dipilih.</p>
+                <p className="text-xs text-slate-500">Monitoring MPASI boleh di bulan mana pun, sekali per triwulan kalender. Sesi posyandu yang triwulannya sudah memiliki jadwal MPASI tidak ditampilkan.</p>
               )}
               {errors.jadwal_posyandu_id && <p className="text-xs text-red-500">{errors.jadwal_posyandu_id.message}</p>}
             </div>
