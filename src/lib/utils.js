@@ -188,3 +188,33 @@ export async function pesanErrorApiBlob(error, fallback) {
   }
   return pesanErrorApi(error, fallback);
 }
+
+/**
+ * Salin teks ke clipboard. navigator.clipboard hanya ada di konteks aman (https/localhost);
+ * di http (mis. alamat IP lokal di tablet posyandu) dipakai cadangan textarea + execCommand.
+ * Mengembalikan true bila berhasil, agar pemanggil tidak menampilkan "berhasil" saat gagal.
+ */
+export async function salinKeClipboard(teks) {
+  try {
+    if (window.isSecureContext && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(teks);
+      return true;
+    }
+  } catch {
+    // Ditolak browser (izin/fokus): coba cara cadangan.
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = teks;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const berhasil = document.execCommand('copy');
+    document.body.removeChild(area);
+    return berhasil;
+  } catch {
+    return false;
+  }
+}
