@@ -46,7 +46,15 @@ export function tanggalBulanMonitoringBerikutnya(hari = 10, triwulanKe = 1): str
  * digeser agar alurnya bisa diuji di bulan apa pun.
  */
 export function geserTanggalSesiKeHariIni(jadwalPosyanduId: number): void {
-  artisan(`tinker --execute="\\App\\Models\\JadwalPosyandu::withoutGlobalScopes()->find(${jadwalPosyanduId})->update(['tanggal_sesi' => now()->toDateString()]);"`);
+  geserTanggalSesi(jadwalPosyanduId, tanggalRelatif(0));
+}
+
+/**
+ * Pindahkan tanggal jadwal posyandu ke tanggal mana pun, termasuk lampau (yang ditolak API).
+ * Hanya untuk menyiapkan kondisi uji, mis. "jadwal induk sudah lewat".
+ */
+export function geserTanggalSesi(jadwalPosyanduId: number, tanggal: string): void {
+  artisan(`tinker --execute="\\App\\Models\\JadwalPosyandu::withoutGlobalScopes()->find(${jadwalPosyanduId})->update(['tanggal_sesi' => '${tanggal}']);"`);
 }
 
 /**

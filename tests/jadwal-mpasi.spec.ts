@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalBulanMonitoringBerikutnya } from './helpers/e2e';
+import { API_HOST, tanggalBulanMonitoringBerikutnya, geserTanggalSesi, tanggalRelatif } from './helpers/e2e';
 
 async function getToken(req: any, username: string, password = 'password123') {
   const response = await req.post(`${API_HOST}/api/v1/auth/login`, {
@@ -32,12 +32,6 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
   };
 
 
-  const getLastMonth = () => {
-    const d = new Date();
-    d.setHours(d.getHours() + 7);
-    d.setMonth(d.getMonth() - 1);
-    return d.toISOString().split('T')[0];
-  };
 
   test.beforeAll(async ({ request }) => {
     const adminToken = await getToken(request, 'admin');
@@ -120,12 +114,14 @@ test.describe.serial('Modul 5B: Jadwal — Monitoring MPASI (Triwulanan) (API Te
     });
     jadwalPosyanduDitolakId = (await res.json()).data.id;
 
-    // Jadwal Posyandu lampau (untuk M5B-06)
+    // Jadwal Posyandu lampau (untuk M5B-06). API menolak tanggal lampau, jadi dibuat di
+    // tanggal valid lalu digeser ke bulan lalu.
     res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduId, tanggal_sesi: getLastMonth(), petugas: [] }
+      data: { posyandu_id: posyanduId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(10, 3), petugas: [] }
     });
     jadwalPosyanduLampauId = (await res.json()).data.id;
+    geserTanggalSesi(jadwalPosyanduLampauId, tanggalRelatif(-30));
 
     // Tolak jadwalPosyanduDitolakId via KPS
     const kpsToken = await getToken(request, 'kepala_puskesmas');

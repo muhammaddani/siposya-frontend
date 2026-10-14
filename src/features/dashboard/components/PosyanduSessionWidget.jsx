@@ -33,6 +33,7 @@ const PosyanduSessionWidget = () => {
   const [loading, setLoading] = useState(false);
   const [showForceCloseDialog, setShowForceCloseDialog] = useState(false);
   const [showConfirmCloseDialog, setShowConfirmCloseDialog] = useState(false);
+  const [showConfirmReopenDialog, setShowConfirmReopenDialog] = useState(false);
   const [forceCloseData, setForceCloseData] = useState(null);
   const [isExpanded, setIsExpanded] = useState(true);
   // Pemilihan otomatis hanya sekali per tampilan widget; sesudahnya pilihan manual dihormati.
@@ -127,6 +128,8 @@ const PosyanduSessionWidget = () => {
       setSession(res.data.data);
       queryClient.invalidateQueries({ queryKey: ['antrean'] });
       toast.success(res.data.message || 'Sesi berhasil dibuka.');
+      // Muat ulang status dari server agar label & tombol (mis. "Buka Kembali") tidak basi.
+      await checkCurrentSession();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Gagal membuka sesi.');
     } finally {
@@ -148,6 +151,7 @@ const PosyanduSessionWidget = () => {
       setForceCloseData(null);
       queryClient.invalidateQueries({ queryKey: ['antrean'] });
       toast.info(res.data.message || 'Sesi berhasil ditutup.');
+      await checkCurrentSession();
     } catch (error) {
       if (error.response?.status === 409 && error.response?.data?.active_visits) {
         setForceCloseData(error.response.data);
@@ -256,7 +260,7 @@ const PosyanduSessionWidget = () => {
                     </Button>
                   ) : (
                     <Button
-                      onClick={handleStartSession}
+                      onClick={() => (closedSession ? setShowConfirmReopenDialog(true) : handleStartSession())}
                       disabled={loading || !hasPosyandu || (!scheduledSession && !closedSession)}
                       className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-md shadow-emerald-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed px-3 py-1.5 h-auto text-xs md:text-sm shrink-0 w-full md:w-auto"
                     >
@@ -270,6 +274,37 @@ const PosyanduSessionWidget = () => {
           </div>
         )}
       </div>
+
+      {/* Dialog Konfirmasi Buka Kembali Sesi */}
+      <AlertDialog open={showConfirmReopenDialog} onOpenChange={setShowConfirmReopenDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-slate-800">
+              <AlertCircle className="w-5 h-5 text-amber-500" />
+              Buka Kembali Sesi Posyandu?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-slate-600">
+              Sasaran yang tadi tercatat tidak hadir akan kembali bisa dilayani di sesi ini. Antrean yang belum
+              selesai dipulihkan, dan data sweeping yang sudah diisi tetap tersimpan. Catatan ketidakhadiran
+              dibuat ulang saat sesi ditutup lagi.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={loading}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                setShowConfirmReopenDialog(false);
+                handleStartSession();
+              }}
+              disabled={loading}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              Ya, Buka Kembali
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Dialog Konfirmasi Normal */}
       <AlertDialog open={showConfirmCloseDialog} onOpenChange={setShowConfirmCloseDialog}>
