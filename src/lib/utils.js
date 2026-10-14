@@ -51,6 +51,20 @@ export function formatDate(dateString) {
   }).format(date);
 }
 
+/** Tanggal singkat tanpa tahun, mis. "5 Okt". */
+export function formatTanggalPendek(dateString) {
+  const date = parseDate(dateString);
+  if (!date || isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(date);
+}
+
+/** Nama posyandu + tanggal sesi penugasan (nakes/petugas gizi), mis. "Posyandu A (5 Okt)". */
+export function labelPosyanduPenugasan(posyandu) {
+  if (!posyandu) return '';
+  const tanggal = (posyandu.tanggal_sesi_penugasan || []).map(formatTanggalPendek).filter(Boolean);
+  return tanggal.length ? `${posyandu.nama_posyandu} (${tanggal.join(', ')})` : posyandu.nama_posyandu;
+}
+
 export function formatDateTime(dateString) {
   if (!dateString) return '-';
   const date = new Date(dateString);

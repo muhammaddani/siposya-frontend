@@ -12,7 +12,7 @@ const API_HOST = process.env.E2E_API_HOST ?? 'http://127.0.0.1:8001';
 const FE_PORT = 5174;
 
 // Spec yang memakai browser (page). Spec lain murni memanggil API.
-const SPEC_UI = /autentikasi-profil\.spec\.ts/;
+const SPEC_UI = /(autentikasi-profil|penugasan-nakes)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests',

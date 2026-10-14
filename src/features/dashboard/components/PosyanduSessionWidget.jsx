@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import { todayLocal } from '@/lib/utils';
+import { todayLocal, labelPosyanduPenugasan } from '@/lib/utils';
 
 const PosyanduSessionWidget = () => {
   const { user, activePosyanduId, setActivePosyandu } = useAuthStore();
@@ -35,6 +35,8 @@ const PosyanduSessionWidget = () => {
   const [showConfirmCloseDialog, setShowConfirmCloseDialog] = useState(false);
   const [forceCloseData, setForceCloseData] = useState(null);
   const [isExpanded, setIsExpanded] = useState(true);
+  // Pemilihan otomatis hanya sekali per tampilan widget; sesudahnya pilihan manual dihormati.
+  const sudahPilihOtomatis = useRef(false);
   const queryClient = useQueryClient();
 
   // Auto-collapse widget if a session is running to save vertical space
@@ -57,25 +59,27 @@ const PosyanduSessionWidget = () => {
       // tanggal_sesi dikirim BE sebagai 'YYYY-MM-DD' (tanggal kalender lokal)
       const todayString = todayLocal();
 
-      // Auto-select posyandu jika activePosyanduId masih null
+      // Pemilihan posyandu aktif (sekali saat widget dibuka):
+      // 1. Ada sesi hari ini (aktif, lalu terjadwal hari ini) di salah satu posyandu penugasan
+      //    -> pilih posyandu itu, walau sebelumnya memilih yang lain (mis. nakes bertugas di A
+      //       tanggal 5 dan B tanggal 20: tanggal 20 otomatis pindah ke B).
+      // 2. Tidak ada sesi hari ini -> pertahankan pilihan terakhir; bila belum ada dan hanya
+      //    satu posyandu, pilih posyandu itu.
+      // Pilihan yang bukan lagi penugasan user (mis. ganti bulan) sudah dikosongkan di useAuth.
       let targetId = activePosyanduId;
-      if (!targetId && user?.posyandus?.length > 0) {
-        if (user.posyandus.length === 1) {
-          // Jika hanya ditugaskan di 1 posyandu, langsung pilih otomatis tanpa mempedulikan status jadwalnya.
-          targetId = user.posyandus[0].id;
+      const penugasanIds = (user?.posyandus || []).map(p => p.id);
+      if (!sudahPilihOtomatis.current && penugasanIds.length > 0) {
+        sudahPilihOtomatis.current = true;
+        const sesiHariIni =
+          sessions.find(s => s.status === 'aktif' && penugasanIds.includes(s.posyandu_id)) ||
+          sessions.find(s => s.status === 'terjadwal' && s.tanggal_sesi.startsWith(todayString) && penugasanIds.includes(s.posyandu_id));
+
+        if (sesiHariIni && sesiHariIni.posyandu_id !== targetId) {
+          targetId = sesiHariIni.posyandu_id;
           setActivePosyandu(targetId);
-        } else {
-          // Jika ditugaskan di >1 posyandu, lakukan pemilihan cerdas:
-          let autoSelected = sessions.find(s => s.status === 'aktif' && user.posyandus.some(p => p.id === s.posyandu_id));
-
-          if (!autoSelected) {
-            autoSelected = sessions.find(s => s.status === 'terjadwal' && s.tanggal_sesi.startsWith(todayString) && user.posyandus.some(p => p.id === s.posyandu_id));
-          }
-
-          if (autoSelected) {
-            targetId = autoSelected.posyandu_id;
-            setActivePosyandu(targetId);
-          }
+        } else if (!targetId && penugasanIds.length === 1) {
+          targetId = penugasanIds[0];
+          setActivePosyandu(targetId);
         }
       }
 
@@ -224,13 +228,13 @@ const PosyanduSessionWidget = () => {
                     {(val) => {
                       if (!hasPosyandu) return 'Tidak ada jadwal aktif';
                       if (!val) return 'Pilih Posyandu';
-                      return user?.posyandus?.find(p => String(p.id) === val)?.nama_posyandu || 'Pilih Posyandu';
+                      return labelPosyanduPenugasan(user?.posyandus?.find(p => String(p.id) === val)) || 'Pilih Posyandu';
                     }}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} align="start">
                   {user?.posyandus?.map(p => (
-                    <SelectItem key={p.id} value={String(p.id)}>{p.nama_posyandu}</SelectItem>
+                    <SelectItem key={p.id} value={String(p.id)}>{labelPosyanduPenugasan(p)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
