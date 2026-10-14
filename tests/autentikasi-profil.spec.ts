@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { API_HOST } from './helpers/e2e';
 
-const BASE_URL = 'http://api-posyandu-ilp.test/api/v1';
+const BASE_URL = `${API_HOST}/api/v1`;
 const TS = Date.now().toString().slice(-4);
 const TEMP_USERNAME = `temp_auth_${TS}`;
 const TEMP_PASSWORD = 'password123';

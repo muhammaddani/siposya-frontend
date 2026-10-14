@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { API_HOST } from './helpers/e2e';
 
 const TS = Date.now().toString().slice(-4);
 const USERNAME_BIDAN = `bidan_test_${TS}`;
@@ -11,7 +12,7 @@ let currentAdminId: number | null = null;
 test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   async function getToken(req: any, username: string, password = 'password123') {
-    const response = await req.post('http://api-posyandu-ilp.test/api/v1/auth/login', {
+    const response = await req.post(`${API_HOST}/api/v1/auth/login`, {
       data: { username, password }
     });
     if (!response.ok()) throw new Error(`Login failed for ${username}`);
@@ -22,21 +23,21 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
   test('M2B-01 Admin, Koordinator Imunisasi (KI), dan Koordinator Gizi (KG) dapat melihat daftar User', async ({ request }) => {
     // 1. Cek Admin
     const tokenAdmin = await getToken(request, 'admin');
-    const resAdmin = await request.get('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const resAdmin = await request.get(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${tokenAdmin}` }
     });
     expect(resAdmin.status()).toBe(200);
 
     // 2. Cek KI
     const tokenKI = await getToken(request, 'koord_imunisasi');
-    const resKI = await request.get('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const resKI = await request.get(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${tokenKI}` }
     });
     expect(resKI.status()).toBe(200);
 
     // 3. Cek KG
     const tokenKG = await getToken(request, 'koord_gizi');
-    const resKG = await request.get('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const resKG = await request.get(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${tokenKG}` }
     });
     expect(resKG.status()).toBe(200);
@@ -44,13 +45,13 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-02 Role selain Admin, KI, dan KG ditolak melihat daftar User', async ({ request }) => {
     const tokenBidan = await getToken(request, 'bidan_1');
-    const resBidan = await request.get('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const resBidan = await request.get(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${tokenBidan}` }
     });
     expect(resBidan.status()).toBe(403);
 
     const tokenKader = await getToken(request, 'kader_1_1');
-    const resKader = await request.get('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const resKader = await request.get(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${tokenKader}` }
     });
     expect(resKader.status()).toBe(403);
@@ -58,7 +59,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-03 Filter pencarian user dan filter role mengembalikan hasil yang sesuai', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.get('http://api-posyandu-ilp.test/api/v1/master/user?role=kader&search=kader', {
+    const res = await request.get(`${API_HOST}/api/v1/master/user?role=kader&search=kader`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -69,7 +70,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-04 Admin dapat melihat detail profil satu User', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.get('http://api-posyandu-ilp.test/api/v1/master/user/1', {
+    const res = await request.get(`${API_HOST}/api/v1/master/user/1`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -80,7 +81,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-05 Role selain Admin ditolak melihat detail satu User', async ({ request }) => {
     const tokenKI = await getToken(request, 'koord_imunisasi');
-    const res = await request.get('http://api-posyandu-ilp.test/api/v1/master/user/1', {
+    const res = await request.get(`${API_HOST}/api/v1/master/user/1`, {
       headers: { Authorization: `Bearer ${tokenKI}` }
     });
     expect(res.status()).toBe(403); // Detail hanya boleh Admin
@@ -88,7 +89,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-06 Admin berhasil mendaftarkan user Bidan baru dengan multi-penugasan Posyandu', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: `Bidan Multi Posyandu ${TS}`,
@@ -107,7 +108,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-07 Admin berhasil mendaftarkan user Kader baru dengan penugasan tepat 1 Posyandu', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: `Kader Single Posyandu ${TS}`,
@@ -125,7 +126,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-08 Pendaftaran Kader gagal jika ditugaskan ke lebih dari 1 Posyandu', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: `Kader Multi Ilegal ${TS}`,
@@ -141,7 +142,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-09 Pendaftaran Bidan atau Kader gagal jika posyandu_ids kosong', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: `Bidan Tanpa Posyandu ${TS}`,
@@ -157,7 +158,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-10 Pendaftaran user gagal jika username sudah digunakan oleh user lain', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: 'Bidan Duplikat',
@@ -173,7 +174,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-11 Pendaftaran user gagal jika password kurang dari 6 karakter', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: 'User Pendek',
@@ -188,7 +189,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-12 Pendaftaran user gagal jika role yang dipilih tidak valid', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: 'User Ilegal',
@@ -203,7 +204,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-13 Non-Admin ditolak mendaftarkan user baru', async ({ request }) => {
     const tokenKI = await getToken(request, 'koord_imunisasi');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${tokenKI}` },
       data: {
         nama_lengkap: 'User Bypass',
@@ -218,7 +219,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-14 Admin berhasil mengupdate data profil User', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.put(`http://api-posyandu-ilp.test/api/v1/master/user/${sharedUserId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/master/user/${sharedUserId}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: `Bidan Terupdate ${TS}`,
@@ -236,7 +237,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
   test('M2B-15 Mengubah role user lokal menjadi role global otomatis mengosongkan relasi posyandu', async ({ request }) => {
     const token = await getToken(request, 'admin');
     // Ubah Bidan (lokal) menjadi Nakes / Admin (global)
-    const res = await request.put(`http://api-posyandu-ilp.test/api/v1/master/user/${sharedUserId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/master/user/${sharedUserId}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: `Promosi Global ${TS}`,
@@ -252,7 +253,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-16 Non-Admin ditolak mengupdate data User', async ({ request }) => {
     const tokenBidan = await getToken(request, 'bidan_1');
-    const res = await request.put(`http://api-posyandu-ilp.test/api/v1/master/user/${sharedUserId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/master/user/${sharedUserId}`, {
       headers: { Authorization: `Bearer ${tokenBidan}` },
       data: {
         nama_lengkap: 'Bidan Ubah Ilegal',
@@ -267,7 +268,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
   test('M2B-17 Admin berhasil menghapus (soft delete) akun User', async ({ request }) => {
     const token = await getToken(request, 'admin');
     // Buat user khusus untuk dihapus
-    const createRes = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+    const createRes = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: 'User Target Hapus',
@@ -280,7 +281,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
     const createBody = await createRes.json();
     const targetId = createBody.data.id;
 
-    const res = await request.delete(`http://api-posyandu-ilp.test/api/v1/master/user/${targetId}`, {
+    const res = await request.delete(`${API_HOST}/api/v1/master/user/${targetId}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -290,14 +291,14 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
     const token = await getToken(request, 'admin');
     
     // Ambil profile diri sendiri untuk mendapatkan admin ID
-    const meRes = await request.get('http://api-posyandu-ilp.test/api/v1/auth/me', {
+    const meRes = await request.get(`${API_HOST}/api/v1/auth/me`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     const meBody = await meRes.json();
     currentAdminId = meBody.data.id;
 
     // Coba hapus akun sendiri
-    const deleteRes = await request.delete(`http://api-posyandu-ilp.test/api/v1/master/user/${currentAdminId}`, {
+    const deleteRes = await request.delete(`${API_HOST}/api/v1/master/user/${currentAdminId}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(deleteRes.status()).toBe(422); // Exception 422: "Anda tidak dapat menghapus akun Anda sendiri..."

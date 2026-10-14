@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { API_HOST } from './helpers/e2e';
 
 // Konstanta unik berbasis timestamp agar tidak bentrok saat run berulang
 const TS = Date.now().toString().slice(-4);
@@ -13,7 +14,7 @@ let sharedPosyanduId: number | null = null;
 test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)', () => {
 
   async function getToken(req: any, username: string, password = 'password123') {
-    const response = await req.post('http://api-posyandu-ilp.test/api/v1/auth/login', {
+    const response = await req.post(`${API_HOST}/api/v1/auth/login`, {
       data: { username, password }
     });
     if (!response.ok()) throw new Error(`Login failed for ${username}`);
@@ -23,7 +24,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-01 Semua role terautentikasi dapat melihat daftar Nagari', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
-    const res = await request.get('http://api-posyandu-ilp.test/api/v1/master/nagari', {
+    const res = await request.get(`${API_HOST}/api/v1/master/nagari`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -34,7 +35,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-02 Admin berhasil menambah Nagari baru', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/nagari', {
+    const res = await request.post(`${API_HOST}/api/v1/master/nagari`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { nama_nagari: NAMA_NAGARI_BARU }
     });
@@ -45,7 +46,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-03 Menambah Nagari gagal jika nama nagari sudah ada / duplikat', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/nagari', {
+    const res = await request.post(`${API_HOST}/api/v1/master/nagari`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { nama_nagari: NAMA_NAGARI_BARU } // duplikat dari M2A-02
     });
@@ -54,7 +55,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-04 Menambah Nagari gagal jika field nama kosong', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/nagari', {
+    const res = await request.post(`${API_HOST}/api/v1/master/nagari`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {}
     });
@@ -63,7 +64,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-05 Admin berhasil mengupdate nama Nagari', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.put(`http://api-posyandu-ilp.test/api/v1/master/nagari/${sharedNagariId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/master/nagari/${sharedNagariId}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { nama_nagari: `${NAMA_NAGARI_BARU} Rev` }
     });
@@ -75,14 +76,14 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
   test('M2A-06 Admin berhasil menghapus Nagari yang tidak memiliki Posyandu terikat', async ({ request }) => {
     const token = await getToken(request, 'admin');
     // Buat nagari khusus tanpa posyandu
-    const createRes = await request.post('http://api-posyandu-ilp.test/api/v1/master/nagari', {
+    const createRes = await request.post(`${API_HOST}/api/v1/master/nagari`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { nama_nagari: NAMA_NAGARI_HAPUS }
     });
     const createBody = await createRes.json();
     const targetId = createBody.data.id;
 
-    const res = await request.delete(`http://api-posyandu-ilp.test/api/v1/master/nagari/${targetId}`, {
+    const res = await request.delete(`${API_HOST}/api/v1/master/nagari/${targetId}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -91,7 +92,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
   test('M2A-07 Menghapus Nagari gagal jika masih memiliki Posyandu terikat (Integrity Check)', async ({ request }) => {
     const token = await getToken(request, 'admin');
     // Nagari ID 1 memiliki posyandu dari seeder
-    const res = await request.delete(`http://api-posyandu-ilp.test/api/v1/master/nagari/1`, {
+    const res = await request.delete(`${API_HOST}/api/v1/master/nagari/1`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(400); // Exception 400 dilempar oleh MasterWilayahService
@@ -102,14 +103,14 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
     const tokenKader = await getToken(request, 'kader_1_1');
 
     // Bidan coba post
-    const postRes = await request.post('http://api-posyandu-ilp.test/api/v1/master/nagari', {
+    const postRes = await request.post(`${API_HOST}/api/v1/master/nagari`, {
       headers: { Authorization: `Bearer ${tokenBidan}` },
       data: { nama_nagari: 'Nagari Ilegal' }
     });
     expect(postRes.status()).toBe(403);
 
     // Kader coba delete
-    const deleteRes = await request.delete('http://api-posyandu-ilp.test/api/v1/master/nagari/1', {
+    const deleteRes = await request.delete(`${API_HOST}/api/v1/master/nagari/1`, {
       headers: { Authorization: `Bearer ${tokenKader}` }
     });
     expect(deleteRes.status()).toBe(403);
@@ -117,7 +118,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-09 Semua role terautentikasi dapat melihat daftar seluruh Posyandu', async ({ request }) => {
     const token = await getToken(request, 'nakes_1');
-    const res = await request.get('http://api-posyandu-ilp.test/api/v1/master/posyandu', {
+    const res = await request.get(`${API_HOST}/api/v1/master/posyandu`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -128,7 +129,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-10 Semua role terautentikasi dapat melihat detail satu Posyandu', async ({ request }) => {
     const token = await getToken(request, 'gizi_1');
-    const res = await request.get('http://api-posyandu-ilp.test/api/v1/master/posyandu/1', {
+    const res = await request.get(`${API_HOST}/api/v1/master/posyandu/1`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -139,7 +140,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-11 Filter pencarian posyandu dan filter berdasarkan nagari mengembalikan data yang cocok', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
-    const res = await request.get('http://api-posyandu-ilp.test/api/v1/master/posyandu?nagari_id=1&search=Posyandu', {
+    const res = await request.get(`${API_HOST}/api/v1/master/posyandu?nagari_id=1&search=Posyandu`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -149,7 +150,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-12 Admin berhasil menambah Posyandu baru', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/posyandu', {
+    const res = await request.post(`${API_HOST}/api/v1/master/posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_posyandu: NAMA_POSYANDU_BARU,
@@ -164,7 +165,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-13 Menambah Posyandu gagal jika field wajib kosong', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/posyandu', {
+    const res = await request.post(`${API_HOST}/api/v1/master/posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {}
     });
@@ -173,7 +174,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-14 Menambah Posyandu gagal jika nagari_id tidak ada di database', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/master/posyandu', {
+    const res = await request.post(`${API_HOST}/api/v1/master/posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_posyandu: `Posyandu Gagal ${TS}`,
@@ -186,7 +187,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-15 Admin berhasil mengupdate data Posyandu', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.put(`http://api-posyandu-ilp.test/api/v1/master/posyandu/${sharedPosyanduId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/master/posyandu/${sharedPosyanduId}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_posyandu: `${NAMA_POSYANDU_BARU} Rev`,
@@ -202,7 +203,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
   test('M2A-16 Admin berhasil menghapus Posyandu yang tidak memiliki data terkait', async ({ request }) => {
     const token = await getToken(request, 'admin');
     // Buat posyandu khusus tanpa balita/bumil/petugas
-    const createRes = await request.post('http://api-posyandu-ilp.test/api/v1/master/posyandu', {
+    const createRes = await request.post(`${API_HOST}/api/v1/master/posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_posyandu: NAMA_POSYANDU_HAPUS,
@@ -213,7 +214,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
     const createBody = await createRes.json();
     const targetId = createBody.data.id;
 
-    const res = await request.delete(`http://api-posyandu-ilp.test/api/v1/master/posyandu/${targetId}`, {
+    const res = await request.delete(`${API_HOST}/api/v1/master/posyandu/${targetId}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -222,7 +223,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
   test('M2A-17 Menghapus Posyandu gagal jika masih memiliki data sasaran atau petugas (Integrity Check)', async ({ request }) => {
     const token = await getToken(request, 'admin');
     // Posyandu ID 1 memiliki balita, bumil, dan user dari seeder
-    const res = await request.delete(`http://api-posyandu-ilp.test/api/v1/master/posyandu/1`, {
+    const res = await request.delete(`${API_HOST}/api/v1/master/posyandu/1`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(422); // Exception 422 dilempar oleh MasterWilayahService
@@ -233,7 +234,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
     const tokenKader = await getToken(request, 'kader_1_1');
 
     // Nakes coba tambah
-    const postRes = await request.post('http://api-posyandu-ilp.test/api/v1/master/posyandu', {
+    const postRes = await request.post(`${API_HOST}/api/v1/master/posyandu`, {
       headers: { Authorization: `Bearer ${tokenNakes}` },
       data: {
         nama_posyandu: 'Posyandu Hacker',
@@ -244,7 +245,7 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
     expect(postRes.status()).toBe(403);
 
     // Kader coba update
-    const putRes = await request.put('http://api-posyandu-ilp.test/api/v1/master/posyandu/1', {
+    const putRes = await request.put(`${API_HOST}/api/v1/master/posyandu/1`, {
       headers: { Authorization: `Bearer ${tokenKader}` },
       data: {
         nama_posyandu: 'Posyandu Ubah Ilegal',

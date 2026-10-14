@@ -1,79 +1,42 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
+ * E2E SIPOSYA. Spec membuat/mengubah/menghapus data, jadi SELALU dijalankan terhadap
+ * BE terisolasi (database posyandu_ilp_e2e), bukan BE dev. Lihat tests/README.md.
+ *
+ * - E2E_API_HOST : server BE e2e (default http://127.0.0.1:8001)
+ * - FE e2e jalan di port 5174 (bukan 5173) dengan VITE_API_URL ke BE e2e, agar tidak
+ *   memakai ulang dev server yang mengarah ke BE dev.
  */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+const API_HOST = process.env.E2E_API_HOST ?? 'http://127.0.0.1:8001';
+const FE_PORT = 5174;
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+// Spec yang memakai browser (page). Spec lain murni memanggil API.
+const SPEC_UI = /autentikasi-profil\.spec\.ts/;
+
 export default defineConfig({
   testDir: './tests',
-  /* Run tests in files in parallel */
+  testIgnore: ['**/helpers/**'],
+  /* Spec saling bergantung pada data yang dibuat berurutan; jangan paralel. */
   fullyParallel: false,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
-  forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
   workers: 1,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
   reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-    baseURL: 'http://localhost:5173',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on',
+    baseURL: `http://localhost:${FE_PORT}`,
+    trace: 'retain-on-failure',
   },
-
-  /* Configure projects for major browsers */
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
-
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
+    // Spec API tidak butuh browser, cukup sekali jalan (sebelumnya diulang di 3 browser
+    // sehingga data tertulis 3x).
+    { name: 'api', testIgnore: SPEC_UI },
+    { name: 'ui', testMatch: SPEC_UI, use: { ...devices['Desktop Chrome'] } },
   ],
-
-  /* Run your local dev server before starting the tests */
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
+    command: `npm run dev -- --port ${FE_PORT} --strictPort`,
+    url: `http://localhost:${FE_PORT}`,
     reuseExistingServer: !process.env.CI,
+    env: { VITE_API_URL: `${API_HOST}/api/v1` },
   },
 });

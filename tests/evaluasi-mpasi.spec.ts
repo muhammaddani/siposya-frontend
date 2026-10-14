@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { API_HOST, tanggalBulanMonitoringBerikutnya, geserTanggalSesiKeHariIni, cariEvaluasiHistoris } from './helpers/e2e';
 
 let adminToken: string;
 let kpsToken: string;
@@ -34,7 +35,8 @@ let balitaDeleteKgId: number;
 
 let evaluasiLiveId: number;
 let evaluasiSweepingId: number;
-let evaluasiHistorisId: number = 4; // Data historis dari Balita 1 (jadwal MPASI 18 dengan petugas gizi_7)
+let evaluasiHistorisId: number; // Evaluasi historis dari seeder, dicari dinamis di beforeAll
+let tanggalHistoris: string;
 let evaluasiDelPgId: number;
 let evaluasiDelKgId: number;
 
@@ -52,7 +54,7 @@ const getTomorrow = () => {
 };
 
 async function getToken(request: any, username: string) {
-  const response = await request.post('http://api-posyandu-ilp.test/api/v1/auth/login', {
+  const response = await request.post(`${API_HOST}/api/v1/auth/login`, {
     data: { username, password: 'password123' }
   });
   if (!response.ok()) {
@@ -71,7 +73,7 @@ async function createBalita(request: any, posId: number, monthsAgo: number, name
   const randNum = Math.floor(100000000000 + Math.random() * 900000000000).toString();
   const nik = `1301${randNum}`;
 
-  const res = await request.post('http://api-posyandu-ilp.test/api/v1/sasaran/balita', {
+  const res = await request.post(`${API_HOST}/api/v1/sasaran/balita`, {
     headers: { Authorization: `Bearer ${bidanToken}` },
     data: {
       nik,
@@ -115,50 +117,50 @@ test.beforeAll(async ({ request }) => {
   const ts = Date.now().toString().slice(-6) + Math.floor(Math.random() * 1000).toString();
 
   // 1. Create Posyandu A & B
-  let res = await request.post('http://api-posyandu-ilp.test/api/v1/master/posyandu', {
+  let res = await request.post(`${API_HOST}/api/v1/master/posyandu`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { nama_posyandu: `Posyandu MPASI A ${ts}`, alamat_lengkap: 'Alamat MPASI A', nagari_id: 1 }
   });
   posyanduId = (await res.json()).data.id;
 
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/master/posyandu', {
+  res = await request.post(`${API_HOST}/api/v1/master/posyandu`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { nama_posyandu: `Posyandu MPASI B ${ts}`, alamat_lengkap: 'Alamat MPASI B', nagari_id: 1 }
   });
   posyanduBId = (await res.json()).data.id;
 
   // 2. Create Dedicated Test Users
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+  res = await request.post(`${API_HOST}/api/v1/master/user`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { username: `kdr_mp_${ts}`, password: 'password123', nama_lengkap: 'Kader MPASI A', jenis_kelamin: 'P', role: 'kader', posyandu_ids: [posyanduId] }
   });
   const kaderA = (await res.json()).data;
 
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+  res = await request.post(`${API_HOST}/api/v1/master/user`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { username: `kdr_b_mp_${ts}`, password: 'password123', nama_lengkap: 'Kader MPASI B', jenis_kelamin: 'P', role: 'kader', posyandu_ids: [posyanduBId] }
   });
   const kaderB = (await res.json()).data;
 
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+  res = await request.post(`${API_HOST}/api/v1/master/user`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { username: `bdn_mp_${ts}`, password: 'password123', nama_lengkap: 'Bidan MPASI', jenis_kelamin: 'P', role: 'bidan', posyandu_ids: [posyanduId, posyanduBId] }
   });
   const bidan = (await res.json()).data;
 
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+  res = await request.post(`${API_HOST}/api/v1/master/user`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { username: `nks_mp_${ts}`, password: 'password123', nama_lengkap: 'Nakes MPASI', jenis_kelamin: 'P', role: 'nakes', posyandu_ids: [posyanduId] }
   });
   const nakes = (await res.json()).data;
 
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+  res = await request.post(`${API_HOST}/api/v1/master/user`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { username: `pga_mp_${ts}`, password: 'password123', nama_lengkap: 'Petugas Gizi Assigned', jenis_kelamin: 'P', role: 'petugas_gizi', posyandu_ids: [posyanduId] }
   });
   const pgAssigned = (await res.json()).data;
 
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/master/user', {
+  res = await request.post(`${API_HOST}/api/v1/master/user`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { username: `pgu_mp_${ts}`, password: 'password123', nama_lengkap: 'Petugas Gizi Unassigned', jenis_kelamin: 'P', role: 'petugas_gizi', posyandu_ids: [] }
   });
@@ -170,25 +172,30 @@ test.beforeAll(async ({ request }) => {
   nakesToken = await getToken(request, nakes.username);
   pgAssignedToken = await getToken(request, pgAssigned.username);
   pgUnassignedToken = await getToken(request, pgUnassigned.username);
-  gizi7Token = await getToken(request, 'gizi_7');
+  // Data historis seeder dicari dinamis (seeder acak; ID & petugas tidak boleh di-hardcode).
+  const historis = cariEvaluasiHistoris();
+  evaluasiHistorisId = historis.id;
+  tanggalHistoris = historis.tanggal;
+  gizi7Token = await getToken(request, historis.petugas);
 
-  // 3. Create Jadwal Posyandu Hari Ini (disetujui)
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/jadwal-posyandu', {
+  // 3. Create Jadwal Posyandu (disetujui). Jadwal MPASI hanya sah di bulan Mar/Jun/Sep/Des,
+  //    jadi jadwal dibuat di bulan monitoring berikutnya lalu digeser ke hari ini (langkah 4b).
+  res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
     headers: { Authorization: `Bearer ${kiToken}` },
-    data: { posyandu_id: posyanduId, tanggal_sesi: getToday(), petugas: [nakes.id] }
+    data: { posyandu_id: posyanduId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(), petugas: [nakes.id] }
   });
   if (!res.ok()) {
     throw new Error(`Gagal create jadwal posyandu: ${await res.text()}`);
   }
   jadwalPosyanduId = (await res.json()).data.id;
 
-  await request.patch(`http://api-posyandu-ilp.test/api/v1/jadwal-posyandu/${jadwalPosyanduId}/approve`, {
+  await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalPosyanduId}/approve`, {
     headers: { Authorization: `Bearer ${kpsToken}` },
     data: { status_acc: 'disetujui' }
   });
 
   // 4. Create Jadwal MPASI Hari Ini (disetujui, petugas: pgAssigned.id)
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/jadwal-mpasi', {
+  res = await request.post(`${API_HOST}/api/v1/jadwal-mpasi`, {
     headers: { Authorization: `Bearer ${kgToken}` },
     data: { jadwal_posyandu_id: jadwalPosyanduId, petugas: [pgAssigned.id] }
   });
@@ -198,13 +205,16 @@ test.beforeAll(async ({ request }) => {
   const resMpasiJson = await res.json();
   jadwalMpasiId = resMpasiJson.data.id;
 
-  await request.patch(`http://api-posyandu-ilp.test/api/v1/jadwal-mpasi/${jadwalMpasiId}/approve`, {
+  await request.patch(`${API_HOST}/api/v1/jadwal-mpasi/${jadwalMpasiId}/approve`, {
     headers: { Authorization: `Bearer ${kpsToken}` },
     data: { status_acc: 'disetujui' }
   });
 
+  // 4b. Geser sesi ke hari ini agar alur "sesi hari ini" bisa diuji di bulan apa pun.
+  geserTanggalSesiKeHariIni(jadwalPosyanduId);
+
   // 5. Buka sesi Posyandu (start) oleh Bidan
-  await request.post('http://api-posyandu-ilp.test/api/v1/jadwal-posyandu/start', {
+  await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
     headers: { Authorization: `Bearer ${bidanToken}` },
     data: { posyandu_id: posyanduId }
   });
@@ -234,7 +244,7 @@ test.beforeAll(async ({ request }) => {
   ];
   const kunjSweepingIds: number[] = [];
   for (const bId of sweepingBalitaIds) {
-    const ckRes = await request.post('http://api-posyandu-ilp.test/api/v1/kunjungan/balita/check-in', {
+    const ckRes = await request.post(`${API_HOST}/api/v1/kunjungan/balita/check-in`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: { id: bId }
     });
@@ -242,14 +252,14 @@ test.beforeAll(async ({ request }) => {
   }
 
   // Tutup paksa sesi agar antrean menjadi 'mangkir'
-  await request.post('http://api-posyandu-ilp.test/api/v1/jadwal-posyandu/close', {
+  await request.post(`${API_HOST}/api/v1/jadwal-posyandu/close`, {
     headers: { Authorization: `Bearer ${bidanToken}` },
     data: { posyandu_id: posyanduId, force: true }
   });
 
   // Mulai sweeping untuk ke-4 kunjungan
   for (const kId of kunjSweepingIds) {
-    await request.put(`http://api-posyandu-ilp.test/api/v1/kunjungan/balita/${kId}/mulai-sweeping`, {
+    await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kId}/mulai-sweeping`, {
       headers: { Authorization: `Bearer ${kaderToken}` }
     });
   }
@@ -257,7 +267,7 @@ test.beforeAll(async ({ request }) => {
 
   // 8. Buat Initial Evaluasi MPASI
   // Evaluasi duplikat
-  await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+  await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
     headers: { Authorization: `Bearer ${kaderToken}` },
     data: {
       balita_id: balitaDuplikatId.toString(),
@@ -268,7 +278,7 @@ test.beforeAll(async ({ request }) => {
   });
 
   // Evaluasi Live untuk diupdate
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+  res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
     headers: { Authorization: `Bearer ${kaderToken}` },
     data: {
       balita_id: balitaLiveUpdateId.toString(),
@@ -282,7 +292,7 @@ test.beforeAll(async ({ request }) => {
   evaluasiLiveId = (await res.json()).data.id;
 
   // Evaluasi Sweeping untuk diupdate
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+  res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
     headers: { Authorization: `Bearer ${kaderToken}` },
     data: {
       balita_id: balitaSweepingUpdateId.toString(),
@@ -295,7 +305,7 @@ test.beforeAll(async ({ request }) => {
   evaluasiSweepingId = (await res.json()).data.id;
 
   // Evaluasi Delete PG
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+  res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
     headers: { Authorization: `Bearer ${kaderToken}` },
     data: {
       balita_id: balitaDeletePgId.toString(),
@@ -307,7 +317,7 @@ test.beforeAll(async ({ request }) => {
   evaluasiDelPgId = (await res.json()).data.id;
 
   // Evaluasi Delete KG
-  res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+  res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
     headers: { Authorization: `Bearer ${kaderToken}` },
     data: {
       balita_id: balitaDeleteKgId.toString(),
@@ -325,7 +335,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
   test('M10-01 Semua role terautentikasi dapat melihat riwayat evaluasi MPASI Balita di wilayahnya', async ({ request }) => {
     const tokens = [adminToken, kpsToken, kiToken, kgToken, bidanToken, kaderToken, nakesToken, pgAssignedToken];
     for (const token of tokens) {
-      const res = await request.get(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/balita/${balitaNormalId}`, {
+      const res = await request.get(`${API_HOST}/api/v1/monitoring-mpasi/balita/${balitaNormalId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       expect(res.status()).toBe(200);
@@ -337,7 +347,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
 
   // M10-02 Kader ditolak melihat riwayat MPASI Balita Posyandu lain (Tenant Scoping)
   test('M10-02 Kader ditolak melihat riwayat MPASI Balita Posyandu lain (Tenant Scoping)', async ({ request }) => {
-    const res = await request.get(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/balita/${balitaBId}`, {
+    const res = await request.get(`${API_HOST}/api/v1/monitoring-mpasi/balita/${balitaBId}`, {
       headers: { Authorization: `Bearer ${kaderToken}` }
     });
     expect([403, 404]).toContain(res.status());
@@ -345,7 +355,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
 
   // M10-03 Melihat riwayat MPASI gagal jika ID Balita tidak ditemukan
   test('M10-03 Melihat riwayat MPASI gagal jika ID Balita tidak ditemukan', async ({ request }) => {
-    const res = await request.get(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/balita/999999`, {
+    const res = await request.get(`${API_HOST}/api/v1/monitoring-mpasi/balita/999999`, {
       headers: { Authorization: `Bearer ${kaderToken}` }
     });
     expect(res.status()).toBe(404);
@@ -367,7 +377,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       mpasi_buah_sayur_lain: false,
       dapat_intervensi: false
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: payload
     });
@@ -387,7 +397,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       mpasi_sereal: true
     };
     for (const token of [bidanToken, nakesToken]) {
-      const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+      const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
         headers: { Authorization: `Bearer ${token}` },
         data: payload
       });
@@ -406,7 +416,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       asi: true,
       mpasi_sereal: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${pgAssignedToken}` },
       data: payload
     });
@@ -425,7 +435,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       mpasi_sereal: true,
       mpasi_daging_unggas: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${bidanToken}` },
       data: payload
     });
@@ -443,7 +453,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       asi: true,
       mpasi_telur: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${nakesToken}` },
       data: payload
     });
@@ -461,7 +471,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       asi: true
     };
     for (const token of [pgAssignedToken, kgToken]) {
-      const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+      const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
         headers: { Authorization: `Bearer ${token}` },
         data: payload
       });
@@ -480,7 +490,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       asi: true
     };
     for (const token of [adminToken, kpsToken, kiToken]) {
-      const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+      const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
         headers: { Authorization: `Bearer ${token}` },
         data: payload
       });
@@ -496,7 +506,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getToday(),
       asi: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: payload
     });
@@ -511,7 +521,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getToday(),
       asi: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: payload
     });
@@ -528,7 +538,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getToday(),
       asi: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: payload
     });
@@ -545,7 +555,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getToday(),
       asi: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: payload
     });
@@ -562,7 +572,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getToday(),
       asi: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: payload
     });
@@ -577,7 +587,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getTomorrow(),
       asi: true
     };
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: payload
     });
@@ -593,7 +603,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       mpasi_sereal: false,
       mpasi_telur: true
     };
-    const res = await request.put(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiLiveId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiLiveId}`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: payload
     });
@@ -610,7 +620,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       mpasi_sereal: false
     };
     for (const token of [bidanToken, nakesToken]) {
-      const res = await request.put(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiLiveId}`, {
+      const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiLiveId}`, {
         headers: { Authorization: `Bearer ${token}` },
         data: payload
       });
@@ -626,7 +636,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getToday(),
       mpasi_telur: false
     };
-    const res = await request.put(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiLiveId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiLiveId}`, {
       headers: { Authorization: `Bearer ${pgAssignedToken}` },
       data: payload
     });
@@ -642,7 +652,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getToday(),
       mpasi_daging_unggas: false
     };
-    const res = await request.put(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiSweepingId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiSweepingId}`, {
       headers: { Authorization: `Bearer ${bidanToken}` },
       data: payload
     });
@@ -654,11 +664,11 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
   // M10-21 Kader, Bidan, dan Nakes ditolak merevisi evaluasi MPASI historis (data lampau)
   test('M10-21 Kader, Bidan, dan Nakes ditolak merevisi evaluasi MPASI historis (data lampau)', async ({ request }) => {
     const payload = {
-      tanggal_monitoring: '2026-03-14',
+      tanggal_monitoring: tanggalHistoris,
       mpasi_sereal: true
     };
     for (const token of [kaderToken, bidanToken, nakesToken]) {
-      const res = await request.put(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiHistorisId}`, {
+      const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiHistorisId}`, {
         headers: { Authorization: `Bearer ${token}` },
         data: payload
       });
@@ -671,26 +681,26 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
   // M10-22 Petugas Gizi tidak ditugaskan ditolak merevisi data historis, Petugas Gizi ditugaskan & Koordinator Gizi berhasil
   test('M10-22 Petugas Gizi tidak ditugaskan ditolak merevisi data historis, Petugas Gizi ditugaskan & Koordinator Gizi berhasil', async ({ request }) => {
     const payload = {
-      tanggal_monitoring: '2026-03-14',
+      tanggal_monitoring: tanggalHistoris,
       mpasi_sereal: false
     };
 
     // PG Unassigned (gizi_1) DITOLAK karena bukan petugas di jadwal 18
-    const resUnassigned = await request.put(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiHistorisId}`, {
+    const resUnassigned = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiHistorisId}`, {
       headers: { Authorization: `Bearer ${pgUnassignedToken}` },
       data: payload
     });
     expect(resUnassigned.status()).toBe(403);
 
-    // PG Assigned (gizi_7) BERHASIL
-    const resAssigned = await request.put(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiHistorisId}`, {
+    // PG yang ditugaskan di jadwal evaluasi historis BERHASIL
+    const resAssigned = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiHistorisId}`, {
       headers: { Authorization: `Bearer ${gizi7Token}` },
       data: payload
     });
     expect(resAssigned.status()).toBe(200);
 
     // Koordinator Gizi BERHASIL
-    const resKg = await request.put(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiHistorisId}`, {
+    const resKg = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiHistorisId}`, {
       headers: { Authorization: `Bearer ${kgToken}` },
       data: payload
     });
@@ -701,7 +711,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
   test('M10-23 Hapus Evaluasi MPASI: Non-Ahli Gizi ditolak, Petugas Gizi ditugaskan & Koordinator Gizi berhasil', async ({ request }) => {
     // Kader, Bidan, Nakes DITOLAK
     for (const token of [kaderToken, bidanToken, nakesToken]) {
-      const res = await request.delete(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiDelPgId}`, {
+      const res = await request.delete(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiDelPgId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       expect(res.status()).toBe(403);
@@ -710,7 +720,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
     }
 
     // Petugas Gizi Assigned BERHASIL
-    const resPg = await request.delete(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiDelPgId}`, {
+    const resPg = await request.delete(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiDelPgId}`, {
       headers: { Authorization: `Bearer ${pgAssignedToken}` }
     });
     expect(resPg.status()).toBe(200);
@@ -718,7 +728,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
     expect(bodyPg.status).toBe('success');
 
     // Koordinator Gizi BERHASIL
-    const resKg = await request.delete(`http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/${evaluasiDelKgId}`, {
+    const resKg = await request.delete(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiDelKgId}`, {
       headers: { Authorization: `Bearer ${kgToken}` }
     });
     expect(resKg.status()).toBe(200);
@@ -728,7 +738,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
 
   // M10-24 Pembuatan evaluasi MPASI gagal jika field wajib tidak diisi
   test('M10-24 Pembuatan evaluasi MPASI gagal jika field wajib tidak diisi', async ({ request }) => {
-    const res = await request.post('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi', {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: {}
     });
@@ -741,7 +751,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
 
   // M10-25 Update evaluasi MPASI gagal jika ID evaluasi tidak ditemukan
   test('M10-25 Update evaluasi MPASI gagal jika ID evaluasi tidak ditemukan', async ({ request }) => {
-    const res = await request.put('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/999999', {
+    const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/999999`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: {
         tanggal_monitoring: getToday(),
@@ -753,7 +763,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
 
   // M10-26 Hapus evaluasi MPASI gagal jika ID evaluasi tidak ditemukan
   test('M10-26 Hapus evaluasi MPASI gagal jika ID evaluasi tidak ditemukan', async ({ request }) => {
-    const res = await request.delete('http://api-posyandu-ilp.test/api/v1/monitoring-mpasi/999999', {
+    const res = await request.delete(`${API_HOST}/api/v1/monitoring-mpasi/999999`, {
       headers: { Authorization: `Bearer ${kgToken}` }
     });
     expect(res.status()).toBe(404);

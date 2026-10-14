@@ -1,24 +1,45 @@
-name: Playwright Tests
+name: FE Checks
+
 on:
   push:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  # E2E butuh BE + database e2e yang dapat dijangkau runner; jalankan manual bila sudah tersedia.
+  workflow_dispatch:
+    inputs:
+      e2e_api_host:
+        description: 'URL BE e2e (mis. https://be-e2e.example)'
+        required: true
+
 jobs:
-  test:
-    timeout-minutes: 60
+  lint-build:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
       with:
         node-version: lts/*
-    - name: Install dependencies
-      run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
+    - run: npm ci
+    - run: npx eslint .
+    - run: npm run build
+
+  e2e:
+    # Sebelumnya berjalan di setiap push dan selalu gagal karena menembak
+    # api-posyandu-ilp.test (Laragon lokal) yang tidak ada di runner GitHub.
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    env:
+      E2E_API_HOST: ${{ inputs.e2e_api_host }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+    - run: npm ci
+    - run: npx playwright install --with-deps chromium
+    - run: npx playwright test --project=api
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
