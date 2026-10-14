@@ -20,7 +20,7 @@ import PelayananBalitaDrawer from './PelayananBalitaDrawer';
 import PelayananBumilDrawer from './PelayananBumilDrawer';
 import PelayananNifasDrawer from './PelayananNifasDrawer';
 import { NikDisplay } from '@/components/ui/NikDisplay';
-import { calculateAgeInMonths, calculateGestationalAgeWeeks, calculateNifasAgeDays } from '@/lib/utils';
+import { calculateAgeInMonths, formatUsiaKehamilan, calculateNifasAgeDays } from '@/lib/utils';
 import useAuthStore from '@/store/authStore';
 
 /**
@@ -63,7 +63,7 @@ const DaftarAntreanPerMeja = ({ status, summaryData, emptyMessage = 'Tidak ada a
         _tipe: 'bumil',
         _nama: item.ibu_hamil?.nama_ibu || 'Ibu Hamil',
         _detailLabel: 'Usia Kandungan: ',
-        _detailValue: `${item.ibu_hamil?.kehamilan_aktif?.hpht ? calculateGestationalAgeWeeks(item.ibu_hamil.kehamilan_aktif.hpht) : (item.ibu_hamil?.hpht_pendaftaran ? calculateGestationalAgeWeeks(item.ibu_hamil.hpht_pendaftaran) : '-')} minggu`,
+        _detailValue: formatUsiaKehamilan(item.ibu_hamil?.kehamilan_aktif?.hpht || item.ibu_hamil?.hpht_pendaftaran),
         _nik: item.ibu_hamil?.nik,
         _sortKey: new Date(item.created_at).getTime(),
       }));

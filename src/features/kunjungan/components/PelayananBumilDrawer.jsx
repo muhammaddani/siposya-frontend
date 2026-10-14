@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Loader2, Scale, PenTool, Syringe, MessageSquareHeart, Lock, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { calculateGestationalAgeWeeks } from '@/lib/utils';
+import { formatUsiaKehamilan } from '@/lib/utils';
 import api from '@/lib/axios';
 
 import {
@@ -96,7 +96,7 @@ const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
 
   const hpht = detailKunjungan?.kehamilan?.hpht || kunjungan?.kehamilan?.hpht || kunjungan?.ibu_hamil?.kehamilan_aktif?.hpht || kunjungan?.ibu_hamil?.hpht_pendaftaran;
   const kehamilanKe = detailKunjungan?.kehamilan?.kehamilan_ke || kunjungan?.kehamilan?.kehamilan_ke || kunjungan?.ibu_hamil?.kehamilan_aktif?.kehamilan_ke || kunjungan?.ibu_hamil?.kehamilan_ke;
-  const usiaKandungan = hpht ? calculateGestationalAgeWeeks(hpht, kunjungan?.tanggal_anc || detailKunjungan?.tanggal_anc) : '-';
+  const usiaKandungan = formatUsiaKehamilan(hpht, kunjungan?.tanggal_anc || detailKunjungan?.tanggal_anc);
 
   return (
     <>
@@ -118,7 +118,7 @@ const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
             <DialogDescription render={<div />} className="flex flex-col sm:flex-row sm:items-center justify-between mt-1 gap-2">
               <span className="text-sm text-slate-500 truncate">
                 <span className="font-mono">{kunjungan?.ibu_hamil?.nik || kunjungan?.kehamilan?.ibu?.nik}</span>
-                <span className="inline"> | {usiaKandungan} minggu | G{kehamilanKe || ''}</span>
+                <span className="inline"> | {usiaKandungan} | G{kehamilanKe || ''}</span>
               </span>
               
               <div className="flex gap-2 flex-wrap shrink-0">

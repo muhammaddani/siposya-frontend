@@ -78,14 +78,29 @@ export function calculateAgeInMonths(birthDateStr, endDateStr = null) {
   return months < 0 ? 0 : months;
 }
 
-export function calculateGestationalAgeWeeks(hphtDateStr, endDateStr = null) {
-  if (!hphtDateStr) return 0;
+const MS_PER_HARI = 1000 * 60 * 60 * 24;
+
+/**
+ * Usia kehamilan dari HPHT sampai tanggal acuan (tanggal kunjungan bila ada, selain itu hari ini).
+ * Dihitung per tanggal kalender (tanpa jam), dibulatkan ke bawah: 282 hari = 40 minggu 2 hari.
+ * Mengembalikan null bila HPHT kosong atau setelah tanggal acuan (data tidak valid).
+ */
+export function hitungUsiaKehamilan(hphtDateStr, acuanDateStr = null) {
   const hpht = parseDate(hphtDateStr);
-  const end = endDateStr ? parseDate(endDateStr) : new Date();
-  
-  const diffTime = Math.abs(end - hpht);
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return Math.floor(diffDays / 7);
+  const acuan = parseDate(acuanDateStr || todayLocal());
+  if (!hpht || !acuan || isNaN(hpht.getTime()) || isNaN(acuan.getTime())) return null;
+
+  // Math.round menetralkan selisih 1 jam bila ada pergantian DST di zona waktu perangkat.
+  const totalHari = Math.round((acuan - hpht) / MS_PER_HARI);
+  if (totalHari < 0) return null;
+  return { minggu: Math.floor(totalHari / 7), hari: totalHari % 7, totalHari };
+}
+
+/** Teks usia kehamilan, misalnya "40 mgg 2 hr"; '-' bila tidak dapat dihitung. */
+export function formatUsiaKehamilan(hphtDateStr, acuanDateStr = null) {
+  const usia = hitungUsiaKehamilan(hphtDateStr, acuanDateStr);
+  if (!usia) return '-';
+  return usia.hari ? `${usia.minggu} mgg ${usia.hari} hr` : `${usia.minggu} mgg`;
 }
 
 export function calculateNifasAgeDays(tanggalSelesaiStr, endDateStr = null) {

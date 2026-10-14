@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Activity, Scaling, HeartPulse, CalendarDays } from 'lucide-react';
 import api from '@/lib/axios';
-import { formatDate, calculateGestationalAgeWeeks, calculateNifasAgeDays } from '@/lib/utils';
+import { formatDate, formatUsiaKehamilan, calculateNifasAgeDays } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -211,7 +211,7 @@ const RiwayatBumilDialog = ({ id, nama, isOpen, onClose }) => {
                                     {isNifas ? (
                                       <p className="text-sm text-slate-700">Usia Nifas: <span className="font-medium">{activeKehamilan.tanggal_selesai ? `${calculateNifasAgeDays(activeKehamilan.tanggal_selesai, dateStr)} Hari` : '-'}</span></p>
                                     ) : (
-                                      <p className="text-sm text-slate-700">Usia Kandungan: <span className="font-medium">{activeKehamilan.hpht ? calculateGestationalAgeWeeks(activeKehamilan.hpht, dateStr) : '-'} minggu</span></p>
+                                      <p className="text-sm text-slate-700">Usia Kandungan: <span className="font-medium">{formatUsiaKehamilan(activeKehamilan.hpht, dateStr)}</span></p>
                                     )}
                                   </div>
 

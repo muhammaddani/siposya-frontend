@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { todayLocal } from '@/lib/utils';
+import { todayLocal, hitungUsiaKehamilan } from '@/lib/utils';
 
 const balitaSchema = z.object({
   nik: z.string().length(16, 'NIK harus tepat 16 digit angka').regex(/^\d+$/, 'NIK hanya boleh berisi angka'),
@@ -268,19 +268,15 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
       }
 
       const hphtValue = bumilData.kehamilan_aktif?.hpht || bumilData.hpht_pendaftaran;
-      const hphtDate = new Date(hphtValue);
-      const lahirDate = new Date(tglLahir);
+      // Usia kehamilan saat lahir: HPHT s.d. tanggal lahir, minggu dibulatkan ke bawah.
+      const usia = hitungUsiaKehamilan(hphtValue, tglLahir);
 
-      if (lahirDate < hphtDate) {
+      if (!usia) {
         toast.error('Tanggal lahir anak tidak boleh lebih awal dari tanggal HPHT Ibu.');
         return;
       }
 
-      // Hitung selisih hari
-      const diffTime = Math.abs(lahirDate - hphtDate);
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      // 1 minggu = 7 hari
-      const weeks = Math.floor(diffDays / 7);
+      const weeks = usia.minggu;
 
       if (weeks < 20 || weeks > 45) {
         toast.warning(`Hasil hitung (${weeks} minggu) berada di luar batas normal (20-45). Silakan periksa kembali.`);

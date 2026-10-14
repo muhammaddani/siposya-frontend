@@ -4,7 +4,7 @@ import { Search, Plus, MoreVertical, FileEdit, Trash2, Activity, Baby, ArchiveRe
 import { toast } from 'sonner';
 import { useDebounce } from 'use-debounce';
 import api from '@/lib/axios';
-import { formatDate, calculateGestationalAgeWeeks, calculateNifasAgeDays } from '@/lib/utils';
+import { formatDate, formatUsiaKehamilan, calculateNifasAgeDays } from '@/lib/utils';
 import useAuthStore from '@/store/authStore';
 import { usePosyandu } from '@/hooks/useMasterData';
 
@@ -298,7 +298,7 @@ const BumilList = () => {
                         <div className="text-sm text-slate-700 font-medium">
                           {(() => {
                             if (item.kehamilan_aktif) {
-                              return `${calculateGestationalAgeWeeks(item.kehamilan_aktif.hpht)} Minggu`;
+                              return formatUsiaKehamilan(item.kehamilan_aktif.hpht);
                             }
                             if (item.kehamilan_terbaru && item.kehamilan_terbaru.status === 'selesai') {
                               const nifasDays = calculateNifasAgeDays(item.kehamilan_terbaru.tanggal_selesai);

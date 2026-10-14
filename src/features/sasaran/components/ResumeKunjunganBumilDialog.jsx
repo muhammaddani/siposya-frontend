@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, CalendarDays, HeartPulse, Scaling, Activity, FileText } from 'lucide-react';
 import api from '@/lib/axios';
-import { formatDate, calculateGestationalAgeWeeks } from '@/lib/utils';
+import { formatDate, formatUsiaKehamilan } from '@/lib/utils';
 import { NikDisplay } from '@/components/ui/NikDisplay';
 import {
   Dialog,
@@ -81,11 +81,12 @@ const ResumeKunjunganBumilDialog = ({ isOpen, onClose, kunjungan }) => {
                   <div>
                     <p className="text-slate-500 text-xs">Usia Kandungan</p>
                     <p className="font-medium text-slate-800">
-                      {detailKunjungan?.kehamilan?.hpht
-                        ? calculateGestationalAgeWeeks(detailKunjungan.kehamilan.hpht, detailKunjungan.tanggal_anc)
-                        : (detailKunjungan.ibu_hamil?.kehamilan_aktif?.hpht
-                          ? calculateGestationalAgeWeeks(detailKunjungan.ibu_hamil.kehamilan_aktif.hpht, detailKunjungan.tanggal_anc)
-                          : (detailKunjungan.ibu_hamil?.hpht_pendaftaran ? calculateGestationalAgeWeeks(detailKunjungan.ibu_hamil.hpht_pendaftaran, detailKunjungan.tanggal_anc) : '-'))} minggu
+                      {formatUsiaKehamilan(
+                        detailKunjungan?.kehamilan?.hpht
+                          || detailKunjungan?.ibu_hamil?.kehamilan_aktif?.hpht
+                          || detailKunjungan?.ibu_hamil?.hpht_pendaftaran,
+                        detailKunjungan?.tanggal_anc
+                      )}
                     </p>
                   </div>
                   <div>

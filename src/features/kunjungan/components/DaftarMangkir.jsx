@@ -20,7 +20,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { NikDisplay } from '@/components/ui/NikDisplay';
-import { calculateAgeInMonths, calculateGestationalAgeWeeks, calculateNifasAgeDays } from '@/lib/utils';
+import { calculateAgeInMonths, formatUsiaKehamilan, calculateNifasAgeDays } from '@/lib/utils';
 import PelayananBalitaDrawer from './PelayananBalitaDrawer';
 import PelayananBumilDrawer from './PelayananBumilDrawer';
 import PelayananNifasDrawer from './PelayananNifasDrawer';
@@ -287,7 +287,7 @@ const DaftarMangkir = () => {
                       <div>
                         <p className="font-semibold text-slate-900 text-sm truncate">{b.nama_ibu}</p>
                         <NikDisplay nik={b.nik} className="mt-0.5 text-slate-500" />
-                        <p className="text-xs text-slate-500 mt-0.5 truncate">Usia Kandungan: <span className="font-medium text-slate-700">{b.kehamilan_aktif?.hpht ? calculateGestationalAgeWeeks(b.kehamilan_aktif.hpht) : (b.hpht_pendaftaran ? calculateGestationalAgeWeeks(b.hpht_pendaftaran) : '-')} minggu</span></p>
+                        <p className="text-xs text-slate-500 mt-0.5 truncate">Usia Kandungan: <span className="font-medium text-slate-700">{formatUsiaKehamilan(b.kehamilan_aktif?.hpht || b.hpht_pendaftaran)}</span></p>
                       </div>
                     </div>
                     <div className="flex flex-col gap-2 shrink-0 min-w-[110px] sm:min-w-[130px]">

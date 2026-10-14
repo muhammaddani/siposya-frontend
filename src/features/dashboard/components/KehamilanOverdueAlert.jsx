@@ -11,7 +11,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
-import { formatDate, calculateGestationalAgeWeeks } from '@/lib/utils';
+import { formatDate, formatUsiaKehamilan } from '@/lib/utils';
 
 export default function KehamilanOverdueAlert() {
   const [overdueList, setOverdueList] = useState([]);
@@ -103,7 +103,7 @@ export default function KehamilanOverdueAlert() {
                     <h4 className="font-semibold text-slate-800">{bumil.nama_ibu}</h4>
                     <div className="text-sm text-slate-600 mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
                       <p>HPHT: <span className="font-medium text-slate-800">{hpht}</span></p>
-                      <p>Usia: <span className="font-medium text-slate-800">{activeKehamilan ? `${calculateGestationalAgeWeeks(activeKehamilan.hpht)} minggu` : '-'}</span></p>
+                      <p>Usia: <span className="font-medium text-slate-800">{activeKehamilan ? formatUsiaKehamilan(activeKehamilan.hpht) : '-'}</span></p>
                       <p>Posyandu: <span className="font-medium text-slate-800">{bumil.posyandu?.nama_posyandu}</span></p>
                       {bumil.no_telp && <p className="col-span-2">No. HP: {bumil.no_telp}</p>}
                     </div>
