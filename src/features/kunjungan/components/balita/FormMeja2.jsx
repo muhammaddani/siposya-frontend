@@ -113,35 +113,6 @@ const FormMeja2 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
         </div>
       </div>
 
-      {initialData?.z_score_bb_u !== null && initialData?.z_score_bb_u !== undefined && (
-        <div className="mt-4 p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
-          <h4 className="text-sm font-bold text-slate-800">Hasil Kalkulasi Status Gizi (WHO):</h4>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="bg-white p-2 rounded-md border border-slate-100 shadow-sm flex flex-col items-center text-center gap-0.5">
-              <span className="text-[10px] sm:text-xs text-slate-500 font-medium">BB/U</span>
-              <span className="text-sm font-bold text-slate-700">{initialData.z_score_bb_u}</span>
-              <span className={`font-semibold text-[10px] sm:text-[11px] leading-tight ${initialData.z_score_bb_u < -2 ? 'text-red-600' : 'text-emerald-600'}`}>
-                {initialData.status_gizi_bb_u}
-              </span>
-            </div>
-            <div className="bg-white p-2 rounded-md border border-slate-100 shadow-sm flex flex-col items-center text-center gap-0.5">
-              <span className="text-[10px] sm:text-xs text-slate-500 font-medium">TB/U</span>
-              <span className="text-sm font-bold text-slate-700">{initialData.z_score_tb_u}</span>
-              <span className={`font-semibold text-[10px] sm:text-[11px] leading-tight ${initialData.z_score_tb_u < -2 ? 'text-red-600' : 'text-emerald-600'}`}>
-                {initialData.status_gizi_tb_u}
-              </span>
-            </div>
-            <div className="bg-white p-2 rounded-md border border-slate-100 shadow-sm flex flex-col items-center text-center gap-0.5">
-              <span className="text-[10px] sm:text-xs text-slate-500 font-medium">BB/TB</span>
-              <span className="text-sm font-bold text-slate-700">{initialData.z_score_bb_tb}</span>
-              <span className={`font-semibold text-[10px] sm:text-[11px] leading-tight ${initialData.z_score_bb_tb < -2 ? 'text-red-600' : 'text-emerald-600'}`}>
-                {initialData.status_gizi_bb_tb}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {!isReadOnly && (
         <Button type="submit" disabled={isSubmitting} className="w-full bg-teal-600 hover:bg-teal-700">
           {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}

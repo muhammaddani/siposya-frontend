@@ -90,14 +90,6 @@ const DataDiffViewer = ({ oldData, newData }) => {
             'pitting_edema': 'Pitting Edema',
             'tekanan_darah': 'Tekanan Darah (mmHg)',
 
-            // Z-Score Balita
-            'z_score_bb_u': 'Z-Score (BB/U)',
-            'status_gizi_bb_u': 'Status Gizi (BB/U)',
-            'z_score_tb_u': 'Z-Score (TB/U)',
-            'status_gizi_tb_u': 'Status Gizi (TB/U)',
-            'z_score_bb_tb': 'Z-Score (BB/TB)',
-            'status_gizi_bb_tb': 'Status Gizi (BB/TB)',
-
             // Intervensi & Checklist Balita
             'vit_a': 'Pemberian Vitamin A',
             'imunisasi': 'Pemberian Imunisasi',
