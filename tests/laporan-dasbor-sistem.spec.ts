@@ -311,8 +311,8 @@ test.describe.serial('Modul 11: Laporan, Dasbor & Layanan Latar Belakang', () =>
     expect(Array.isArray(body.data)).toBe(true);
   });
 
-  // M11-22 Sasaran Graduation Service otomatis meluluskan (soft-delete) Balita > 72 bulan dan menutup kehamilan > 12 bulan
-  test('M11-22 Sasaran Graduation Service otomatis meluluskan (soft-delete) Balita > 72 bulan dan menutup kehamilan > 12 bulan', async () => {
+  // M11-22 Sasaran Graduation Service otomatis meluluskan (soft-delete) Balita yang sudah 60 bulan pada awal bulan dan menutup kehamilan > 12 bulan
+  test('M11-22 Sasaran Graduation Service otomatis meluluskan (soft-delete) Balita yang sudah 60 bulan pada awal bulan dan menutup kehamilan > 12 bulan', async () => {
     const out = execSync('E:\\laragon\\bin\\php\\php-8.3.30-Win32-vs16-x64\\php.exe artisan sasaran:graduate', {
       cwd: 'e:\\laragon\\www\\api-posyandu-ilp'
     }).toString();
