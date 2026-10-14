@@ -120,11 +120,14 @@ const RiwayatBumilDialog = ({ id, nama, isOpen, onClose }) => {
                               if (activeKehamilan.status === 'aktif') {
                                 return <Badge variant="outline" className="bg-teal-50 text-teal-700 border-teal-200">Mengandung</Badge>;
                               }
-                              const daysSinceDelivery = activeKehamilan.tanggal_selesai 
-                                ? Math.floor(Math.abs(new Date() - new Date(activeKehamilan.tanggal_selesai)) / (1000 * 60 * 60 * 24)) 
-                                : 999;
-                              
-                              if (daysSinceDelivery <= 42) {
+                              if (activeKehamilan.status === 'keguguran') {
+                                return <Badge variant="outline" className="bg-rose-50 text-rose-700 border-rose-200">Keguguran</Badge>;
+                              }
+                              if (activeKehamilan.status === 'lost_to_follow_up') {
+                                return <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">Tidak Terpantau</Badge>;
+                              }
+                              // Hanya persalinan ('selesai') yang masuk masa nifas.
+                              if (activeKehamilan.tanggal_selesai && calculateNifasAgeDays(activeKehamilan.tanggal_selesai) <= 42) {
                                 return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">Nifas</Badge>;
                               }
                               return <Badge variant="outline" className="bg-slate-100 text-slate-600">Selesai</Badge>;
@@ -157,7 +160,11 @@ const RiwayatBumilDialog = ({ id, nama, isOpen, onClose }) => {
                       </div>
                       {activeKehamilan.status !== 'aktif' && activeKehamilan.tanggal_selesai && (
                         <div className="mt-3 pt-3 border-t border-slate-200">
-                          <span className="text-slate-500 text-xs">Tanggal Persalinan: </span>
+                          <span className="text-slate-500 text-xs">
+                            {activeKehamilan.status === 'keguguran' ? 'Tanggal Keguguran: '
+                              : activeKehamilan.status === 'lost_to_follow_up' ? 'Ditutup Sistem: '
+                              : 'Tanggal Persalinan: '}
+                          </span>
                           <span className="font-medium text-slate-800">{formatDate(activeKehamilan.tanggal_selesai)}</span>
                           {activeKehamilan.catatan && (
                             <span className="text-slate-500 text-xs ml-2">({activeKehamilan.catatan})</span>

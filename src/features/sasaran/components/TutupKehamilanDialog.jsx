@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { todayLocal } from '@/lib/utils';
 
 const TutupKehamilanDialog = ({ isOpen, onClose, bumil }) => {
   const queryClient = useQueryClient();
@@ -42,9 +43,10 @@ const TutupKehamilanDialog = ({ isOpen, onClose, bumil }) => {
   } = useForm({
     defaultValues: {
       status: '',
-      tanggal_selesai: new Date().toISOString().split('T')[0],
+      tanggal_selesai: todayLocal(),
       catatan: '',
-      persalinan_ke: bumil?.kehamilanAktif?.kehamilan_ke || '',
+      // Relasi diserialisasi Laravel sebagai snake_case (kehamilan_aktif), bukan kehamilanAktif.
+      persalinan_ke: bumil?.kehamilan_aktif?.kehamilan_ke || '',
       tempat_persalinan: ''
     }
   });
@@ -65,7 +67,11 @@ const TutupKehamilanDialog = ({ isOpen, onClose, bumil }) => {
     
     setIsSubmitting(true);
     try {
-      await api.put(`/sasaran/bumil/${bumil.id}/tutup-kehamilan`, data);
+      // Field persalinan hanya relevan untuk status 'selesai' (melahirkan).
+      const payload = data.status === 'selesai'
+        ? data
+        : { status: data.status, tanggal_selesai: data.tanggal_selesai, catatan: data.catatan };
+      await api.put(`/sasaran/bumil/${bumil.id}/tutup-kehamilan`, payload);
       toast.success(`Kehamilan berhasil ditutup dengan status: ${data.status === 'selesai' ? 'Selesai/Melahirkan' : 'Keguguran'}.`);
       queryClient.invalidateQueries(['bumil']);
       queryClient.invalidateQueries(['bumil', bumil.id]);
@@ -119,8 +125,12 @@ const TutupKehamilanDialog = ({ isOpen, onClose, bumil }) => {
             <Input
               id="tanggal_selesai"
               type="date"
-              max={new Date().toISOString().split('T')[0]}
-              {...register('tanggal_selesai', { required: 'Tanggal wajib diisi' })}
+              min={bumil?.kehamilan_aktif?.hpht || undefined}
+              max={todayLocal()}
+              {...register('tanggal_selesai', {
+                required: 'Tanggal wajib diisi',
+                validate: (v) => !bumil?.kehamilan_aktif?.hpht || v >= bumil.kehamilan_aktif.hpht || 'Tanggal tidak boleh sebelum HPHT',
+              })}
               className={errors.tanggal_selesai ? 'border-red-500' : ''}
             />
             {errors.tanggal_selesai && <p className="text-xs text-red-500">{errors.tanggal_selesai.message}</p>}
