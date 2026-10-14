@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { catatAktivitas } from '../lib/aktivitas';
 
 const useAuthStore = create(
   persist(
@@ -11,6 +12,8 @@ const useAuthStore = create(
 
       // Fungsi untuk menyimpan data saat berhasil login
       login: (userData, tokenStr) => {
+        // Mulai hitungan idle dari login ini, bukan dari sesi lama di perangkat yang sama.
+        catatAktivitas();
         set({
           user: userData,
           token: tokenStr,
@@ -41,5 +44,15 @@ const useAuthStore = create(
     }
   )
 );
+
+// Sinkron antar tab: logout/login di satu tab memperbarui tab lain. Tanpa ini, tab lain tetap
+// merasa login dengan token yang sudah dihapus server, lalu baru keluar saat kena 401.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'posyandu-auth-storage') {
+      useAuthStore.persist.rehydrate();
+    }
+  });
+}
 
 export default useAuthStore;
