@@ -29,6 +29,14 @@ export function toLocalDateString(date = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** Monitoring MPASI hanya pada bulan akhir triwulan kalender (sama dengan BE JadwalMonitoringMpasi::BULAN_MONITORING). */
+export const BULAN_MONITORING_MPASI = [3, 6, 9, 12];
+
+export function isBulanMonitoringMpasi(value) {
+  const d = parseDate(value);
+  return !!d && BULAN_MONITORING_MPASI.includes(d.getMonth() + 1);
+}
+
 export function todayLocal() {
   return toLocalDateString(new Date());
 }

@@ -62,6 +62,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { parseDate, isBulanMonitoringMpasi } from '@/lib/utils';
 
 const jadwalSchema = z.object({
   jadwal_posyandu_id: z.string().min(1, "Jadwal Induk wajib dipilih"),
@@ -229,11 +230,11 @@ const JadwalMpasiManagement = () => {
     today.setHours(0, 0, 0, 0);
 
     return jadwalPosyandus.filter(jp => {
-        const sessionDate = new Date(jp.tanggal_sesi);
-        sessionDate.setHours(0, 0, 0, 0);
+        const sessionDate = parseDate(jp.tanggal_sesi);
         const isFutureOrToday = sessionDate >= today;
         
-        const isValid = jp.status === 'terjadwal' && jp.status_acc !== 'ditolak' && isFutureOrToday;
+        const isValid = jp.status === 'terjadwal' && jp.status_acc !== 'ditolak' && isFutureOrToday
+          && isBulanMonitoringMpasi(jp.tanggal_sesi);
         const hasMpasi = jadwalMpasis.some(jm => String(jm.jadwal_posyandu_id) === String(jp.id) && jm.id !== editId);
         return isValid && !hasMpasi;
     }).sort((a, b) => new Date(a.tanggal_sesi) - new Date(b.tanggal_sesi));
@@ -447,6 +448,9 @@ const JadwalMpasiManagement = () => {
                     </option>
                   ))}
                 </select>
+              )}
+              {!editId && !isViewOnly && (
+                <p className="text-xs text-slate-500">Hanya sesi posyandu di bulan Maret, Juni, September, dan Desember yang dapat dipilih.</p>
               )}
               {errors.jadwal_posyandu_id && <p className="text-xs text-red-500">{errors.jadwal_posyandu_id.message}</p>}
             </div>
