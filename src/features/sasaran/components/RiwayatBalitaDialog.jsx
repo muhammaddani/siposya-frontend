@@ -89,7 +89,7 @@ const RiwayatBalitaDialog = ({ id, nama, isOpen, onClose }) => {
               <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val)} className="w-full">
                 <TabsList className="flex w-full h-auto min-h-[48px] gap-1 p-1 bg-slate-100/80 rounded-xl mb-4">
                   <TabsTrigger value="histori" className="flex-1 text-sm py-2 rounded-lg data-[state=active]:bg-white data-[state=active]:text-teal-700 data-[state=active]:shadow-sm">Kunjungan</TabsTrigger>
-                  <TabsTrigger value="kms" className="flex-1 text-sm py-2 rounded-lg data-[state=active]:bg-white data-[state=active]:text-teal-700 data-[state=active]:shadow-sm">KMS</TabsTrigger>
+                  <TabsTrigger value="kms" className="flex-1 text-sm py-2 rounded-lg data-[state=active]:bg-white data-[state=active]:text-teal-700 data-[state=active]:shadow-sm">Grafik Pertumbuhan</TabsTrigger>
                   <TabsTrigger value="mpasi" className="flex-1 text-sm py-2 rounded-lg data-[state=active]:bg-white data-[state=active]:text-teal-700 data-[state=active]:shadow-sm">MPASI</TabsTrigger>
                 </TabsList>
 
@@ -157,7 +157,7 @@ const RiwayatBalitaDialog = ({ id, nama, isOpen, onClose }) => {
                   </div>
                 </TabsContent>
                 <TabsContent value="kms">
-                  <KmsChart data={data?.kunjungans} />
+                  <KmsChart data={data?.kunjungans} tglLahir={data?.tgl_lahir} />
                 </TabsContent>
                 <TabsContent value="mpasi">
                   <MpasiTab id={id} />

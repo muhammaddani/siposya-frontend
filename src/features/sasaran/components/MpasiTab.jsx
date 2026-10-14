@@ -8,7 +8,6 @@ import { useAuth } from '@/hooks/useAuth';
 import api from '@/lib/axios';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 // Removed missing checkbox import
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -44,7 +43,6 @@ const MpasiTab = ({ id }) => {
 
   const defaultFormValues = useMemo(() => ({
     tanggal_monitoring: todayLocal(),
-    catatan_tambahan: '',
     dapat_intervensi: false,
     ...mpasiItems.reduce((acc, curr) => ({ ...acc, [curr.id]: false }), {})
   }), []);
@@ -176,11 +174,6 @@ const MpasiTab = ({ id }) => {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>Catatan Tambahan (Opsional)</Label>
-              <Textarea placeholder="Keterangan lain..." {...register('catatan_tambahan')} />
-            </div>
-
             <div className="mt-8 pt-4 flex flex-col-reverse sm:flex-row justify-end gap-3 border-t border-slate-200">
               <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={closeDialog}>Batal</Button>
               <Button type="submit" disabled={isPending} className="w-full sm:w-auto bg-teal-600 hover:bg-teal-700">
@@ -265,13 +258,6 @@ const MpasiTab = ({ id }) => {
                       {item.dapat_intervensi ? '✓ Mendapat Intervensi' : 'Tidak Ada Intervensi'}
                     </div>
                   </div>
-
-                  {item.catatan_tambahan && (
-                    <div className="mt-4 text-sm text-slate-600 bg-amber-50/50 p-3 rounded-lg border border-amber-100/50 flex gap-2">
-                      <span className="font-semibold text-amber-800 shrink-0">Catatan:</span>
-                      <span className="text-amber-900/80">{item.catatan_tambahan}</span>
-                    </div>
-                  )}
                 </div>
               );
             })}

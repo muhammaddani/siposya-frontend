@@ -5,15 +5,20 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { Info } from 'lucide-react';
+import { calculateAgeInMonths, formatTanggalPendek, parseDate } from '@/lib/utils';
+
+const HARI_PER_BULAN = 30.4375;
 
 /**
- * Komponen Grafik KMS untuk memvisualisasikan data berat badan dan tinggi badan balita
+ * Grafik pertumbuhan BB & TB menurut UMUR. Bukan KMS: tidak memuat kurva standar WHO/Kemenkes
+ * dan tidak menilai status gizi (z-score sengaja tidak dipakai di sistem ini).
  * @param {Array} data - Array data riwayat kunjungan balita
+ * @param {string} tglLahir - Tanggal lahir balita (YYYY-MM-DD)
  */
-const KmsChart = ({ data }) => {
+const KmsChart = ({ data, tglLahir }) => {
   if (!data || data.length === 0) {
     return (
       <div className="flex items-center justify-center h-64 text-slate-500 bg-slate-50 rounded-lg border border-slate-200 border-dashed">
@@ -22,18 +27,59 @@ const KmsChart = ({ data }) => {
     );
   }
 
-  // Siapkan data untuk grafik, diurutkan berdasarkan tanggal dari yang paling lama ke terbaru
+  // Sumbu X = umur (bulan, desimal) agar jarak antartitik sebanding dengan waktu; dua kunjungan
+  // di bulan yang sama tidak lagi bertumpuk pada label yang sama.
+  const lahir = parseDate(tglLahir);
   const chartData = [...data]
-    .sort((a, b) => new Date(a.tgl_kunjungan) - new Date(b.tgl_kunjungan))
-    .map(kunjungan => ({
-      tanggal: new Date(kunjungan.tgl_kunjungan).toLocaleDateString('id-ID', { month: 'short', year: '2-digit' }),
-      berat: parseFloat(kunjungan.berat) || null,
-      tinggi: parseFloat(kunjungan.tinggi) || null,
-      umur_bulan: Math.floor((new Date(kunjungan.tgl_kunjungan) - new Date(kunjungan.balita?.tanggal_lahir || kunjungan.tgl_kunjungan)) / (1000 * 60 * 60 * 24 * 30.44))
-    }));
+    .filter(k => k.tgl_kunjungan && (k.berat || k.tinggi))
+    .sort((a, b) => parseDate(a.tgl_kunjungan) - parseDate(b.tgl_kunjungan))
+    .map(kunjungan => {
+      const tgl = parseDate(kunjungan.tgl_kunjungan);
+      return {
+        umur: lahir ? Math.round(((tgl - lahir) / (1000 * 60 * 60 * 24) / HARI_PER_BULAN) * 100) / 100 : null,
+        label: `Umur ${calculateAgeInMonths(tglLahir, kunjungan.tgl_kunjungan)} bln · ${formatTanggalPendek(kunjungan.tgl_kunjungan)} ${tgl.getFullYear()}`,
+        berat: parseFloat(kunjungan.berat) || null,
+        tinggi: parseFloat(kunjungan.tinggi) || null,
+      };
+    })
+    .filter(d => d.umur !== null && d.umur >= 0);
+
+  if (chartData.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-64 text-slate-500 bg-slate-50 rounded-lg border border-slate-200 border-dashed">
+        Belum ada hasil pengukuran untuk ditampilkan.
+      </div>
+    );
+  }
+
+  const sumbuUmur = {
+    dataKey: 'umur',
+    type: 'number',
+    // Batas sumbu dibulatkan ke bulan penuh agar tiap label tick = bulan penuh (sama dengan
+    // "Usia N bln" di riwayat), sementara titik tetap di umur desimalnya.
+    domain: [(min) => Math.floor(min), (max) => Math.ceil(max)],
+    allowDecimals: false,
+    tick: { fontSize: 12 },
+    tickMargin: 10,
+    label: { value: 'Umur (bulan)', position: 'insideBottom', offset: -5, fontSize: 11 },
+  };
+  const labelTooltip = (_, payload) => payload?.[0]?.payload?.label ?? '';
+  const sumbuNilai = (jarak) => ({
+    domain: [(min) => Math.floor(min - jarak), (max) => Math.ceil(max + jarak)],
+    allowDecimals: false,
+    tick: { fontSize: 12 },
+  });
 
   return (
     <div className="space-y-6">
+      <div className="flex gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
+        <Info className="w-4 h-4 shrink-0 text-slate-400 mt-0.5" />
+        <span>
+          Grafik ini menampilkan hasil pengukuran menurut umur. Grafik ini <b>bukan KMS</b>: tidak memuat
+          kurva standar WHO/Kemenkes dan tidak menilai status gizi. Gunakan KMS di Buku KIA untuk penilaian.
+        </span>
+      </div>
+
       {/* Grafik Berat Badan */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <h3 className="text-sm font-bold text-slate-800 mb-4 text-center">Grafik Pertumbuhan Berat Badan (kg)</h3>
@@ -41,16 +87,16 @@ const KmsChart = ({ data }) => {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={chartData}
-              margin={{ top: 5, right: 30, left: 0, bottom: 5 }}
+              margin={{ top: 5, right: 30, left: 0, bottom: 15 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="tanggal" tick={{ fontSize: 12 }} tickMargin={10} />
-              <YAxis domain={['dataMin - 1', 'dataMax + 1']} tick={{ fontSize: 12 }} />
+              <XAxis {...sumbuUmur} />
+              <YAxis {...sumbuNilai(1)} />
               <Tooltip 
                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 labelStyle={{ fontWeight: 'bold', color: '#0f172a' }}
+                labelFormatter={labelTooltip}
               />
-              <Legend wrapperStyle={{ fontSize: '12px', marginTop: '10px' }} />
               <Line 
                 type="monotone" 
                 dataKey="berat" 
@@ -73,16 +119,16 @@ const KmsChart = ({ data }) => {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={chartData}
-              margin={{ top: 5, right: 30, left: 0, bottom: 5 }}
+              margin={{ top: 5, right: 30, left: 0, bottom: 15 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="tanggal" tick={{ fontSize: 12 }} tickMargin={10} />
-              <YAxis domain={['dataMin - 2', 'dataMax + 2']} tick={{ fontSize: 12 }} />
+              <XAxis {...sumbuUmur} />
+              <YAxis {...sumbuNilai(2)} />
               <Tooltip 
                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 labelStyle={{ fontWeight: 'bold', color: '#0f172a' }}
+                labelFormatter={labelTooltip}
               />
-              <Legend wrapperStyle={{ fontSize: '12px', marginTop: '10px' }} />
               <Line 
                 type="monotone" 
                 dataKey="tinggi" 
