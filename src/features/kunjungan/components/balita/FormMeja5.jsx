@@ -3,12 +3,13 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { CheckCircle, Loader2, Utensils, Egg, Milk, Wheat, Carrot, Apple, Bean, Drumstick, Droplets } from 'lucide-react';
 import api from '@/lib/axios';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { calculateAgeInMonths, parseDate, todayLocal } from '@/lib/utils';
 
 const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const queryClient = useQueryClient();
 
   const umurBulan = calculateAgeInMonths(initialData?.balita?.tgl_lahir, initialData?.tgl_kunjungan);
 
@@ -137,6 +138,8 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
           } else {
             await api.post('/monitoring-mpasi', mpasiPayload);
           }
+          queryClient.invalidateQueries({ queryKey: ['histori-mpasi', initialData?.balita?.id] });
+          queryClient.invalidateQueries({ queryKey: ['sasaran', 'balita'] });
         } catch (mpasiError) {
           if (mpasiError.response?.status === 422) {
             throw new Error(mpasiError.response?.data?.message || 'Gagal menyimpan evaluasi MPASI', { cause: mpasiError });

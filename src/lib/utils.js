@@ -126,3 +126,21 @@ export function calculateNifasAgeDays(tanggalSelesaiStr, endDateStr = null) {
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
   return diffDays < 0 ? 0 : diffDays;
 }
+
+/**
+ * Ringkas hasil Promise.allSettled dari banyak request terpisah (BE tidak punya endpoint batch,
+ * jadi sebagian bisa berhasil dan sebagian gagal). labels[i] menamai request ke-i untuk pesan.
+ */
+export function ringkasHasilMassal(results, labels = []) {
+  const gagal = [];
+  results.forEach((r, i) => {
+    if (r.status === 'rejected') {
+      gagal.push({ index: i, label: labels[i], pesan: r.reason?.response?.data?.message || 'Gagal diproses' });
+    }
+  });
+  return { jumlahBerhasil: results.length - gagal.length, gagal };
+}
+
+export function pesanGagalMassal(gagal) {
+  return gagal.map(g => (g.label ? `${g.label}: ${g.pesan}` : g.pesan)).join(' • ');
+}

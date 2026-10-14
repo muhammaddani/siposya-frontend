@@ -262,12 +262,16 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
 
       const bumilData = matchedBumils[0];
 
-      if (!bumilData.kehamilan_aktif?.hpht && !bumilData.hpht_pendaftaran) {
-        toast.info('Data Ibu Hamil ditemukan, namun tidak ada catatan tanggal HPHT yang aktif.');
+      // Kehamilan yang melahirkan anak ini: yang masih aktif, atau yang sudah ditutup sebagai
+      // persalinan (petugas sering mencatat persalinan dulu, baru mendaftarkan bayinya).
+      const terbaru = bumilData.kehamilan_terbaru;
+      const kehamilan = bumilData.kehamilan_aktif ?? (terbaru?.status === 'selesai' ? terbaru : null);
+      const hphtValue = kehamilan?.hpht || bumilData.hpht_pendaftaran;
+
+      if (!hphtValue) {
+        toast.info('Data Ibu Hamil ditemukan, namun tidak ada kehamilan aktif atau persalinan tercatat yang memiliki HPHT.');
         return;
       }
-
-      const hphtValue = bumilData.kehamilan_aktif?.hpht || bumilData.hpht_pendaftaran;
       // Usia kehamilan saat lahir: HPHT s.d. tanggal lahir, minggu dibulatkan ke bawah.
       const usia = hitungUsiaKehamilan(hphtValue, tglLahir);
 

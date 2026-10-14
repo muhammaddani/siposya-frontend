@@ -19,11 +19,25 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 
-const formatValue = (val) => {
+// Kolom boolean di DB (migrasi). 1/0 hanya dibaca Ya/Tidak untuk kolom ini; kolom lain
+// (posyandu_id, kader_*_id, kehamilan_ke, anak_ke, ...) bisa bernilai 1/0 sungguhan.
+// Sebagian kolom balita (imd, kia_bayi_kecil, punya_buku_kia) tidak di-cast boolean di model,
+// sehingga terekam sebagai 1/0.
+const KOLOM_BOOLEAN = new Set([
+  'asi', 'asi_eksklusif', 'checklist_perkembangan_lengkap', 'dapat_intervensi', 'edukasi', 'imd',
+  'imunisasi', 'kelas_ibu_balita', 'kia_bayi_kecil', 'mbg', 'mengikuti_kelas_ibu_hamil', 'menyusui',
+  'mpasi_buah_sayur_lain', 'mpasi_buah_sayur_vita', 'mpasi_daging_unggas', 'mpasi_kacang',
+  'mpasi_mbs_prohe', 'mpasi_sereal', 'mpasi_susu', 'mpasi_telur', 'mt_bumil_kek', 'mt_pangan_lokal',
+  'obat_cacing', 'pemberian_vit_a', 'punya_buku_kia', 'rujuk', 'vit_a',
+]);
+
+const formatValue = (val, key) => {
   if (val === null || val === undefined || val === '') return '(Kosong)';
   if (typeof val === 'boolean') return val ? 'Ya' : 'Tidak';
-  if (val === 1 || val === '1') return 'Ya';
-  if (val === 0 || val === '0') return 'Tidak';
+  if (KOLOM_BOOLEAN.has(key)) {
+    if (val === 1 || val === '1') return 'Ya';
+    if (val === 0 || val === '0') return 'Tidak';
+  }
 
   if (Array.isArray(val)) return val.join(', ');
   if (typeof val === 'object') {
@@ -66,8 +80,8 @@ const DataDiffViewer = ({ oldData, newData }) => {
       <h4 className="font-semibold text-slate-800 text-xs uppercase mb-3">Detail Perubahan Data</h4>
       <ul className="space-y-2.5 text-sm">
         {diffs.map(diff => {
-          const oldValText = formatValue(diff.old);
-          const newValText = diff.new === null || diff.new === undefined || diff.new === '' ? '(Dikosongkan)' : formatValue(diff.new);
+          const oldValText = formatValue(diff.old, diff.key);
+          const newValText = diff.new === null || diff.new === undefined || diff.new === '' ? '(Dikosongkan)' : formatValue(diff.new, diff.key);
 
           const keyLabels = {
             // Pengguna & Master Data

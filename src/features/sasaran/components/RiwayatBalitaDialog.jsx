@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Activity, CalendarDays } from 'lucide-react';
 import api from '@/lib/axios';
-import { formatDate } from '@/lib/utils';
+import { formatDate, calculateAgeInMonths } from '@/lib/utils';
 
 import {
   Dialog,
@@ -47,14 +47,10 @@ const RiwayatBalitaDialog = ({ id, nama, isOpen, onClose }) => {
     return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100 border-none">Belum Selesai</Badge>;
   };
 
+  // Bulan penuh dengan koreksi hari, sama dengan Resume, Meja 5, dan BE (diffInMonths).
   const hitungUsiaBulan = (tglLahir, tglKunjungan) => {
     if (!tglLahir || !tglKunjungan) return '-';
-    const start = new Date(tglLahir);
-    const end = new Date(tglKunjungan);
-    let months = (end.getFullYear() - start.getFullYear()) * 12;
-    months -= start.getMonth();
-    months += end.getMonth();
-    return months <= 0 ? 0 : months;
+    return calculateAgeInMonths(tglLahir, tglKunjungan);
   };
 
   return (
@@ -126,7 +122,7 @@ const RiwayatBalitaDialog = ({ id, nama, isOpen, onClose }) => {
                                     <div className="grid grid-cols-[100px_10px_1fr] gap-x-2 gap-y-1 h-fit">
                                       <span className="text-slate-500">Usia</span>
                                       <span className="text-slate-500 text-center">:</span>
-                                      <span><span className="font-medium text-slate-900">{kunjungan.usia_bulan ?? hitungUsiaBulan(data?.tgl_lahir, kunjungan.tgl_kunjungan)}</span> bln</span>
+                                      <span><span className="font-medium text-slate-900">{hitungUsiaBulan(data?.tgl_lahir, kunjungan.tgl_kunjungan)}</span> bln</span>
                                       
                                       <span className="text-slate-500">Berat Badan</span>
                                       <span className="text-slate-500 text-center">:</span>

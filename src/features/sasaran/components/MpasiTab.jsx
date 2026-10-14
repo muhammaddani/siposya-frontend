@@ -33,7 +33,8 @@ const MpasiTab = ({ id }) => {
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['mpasi', id],
+    // Key sama dengan Meja 5 & Resume (endpoint yang sama), agar cache-nya ikut segar.
+    queryKey: ['histori-mpasi', id],
     queryFn: async () => {
       const response = await api.get(`/monitoring-mpasi/balita/${id}`);
       return response.data.data;
@@ -68,11 +69,17 @@ const MpasiTab = ({ id }) => {
     }
   }, [editingItem, setValue, reset, defaultFormValues]);
 
+  // Riwayat MPASI balita ini + daftar balita di halaman Monitoring MPASI (memuat status evaluasi).
+  const invalidateMpasi = () => {
+    queryClient.invalidateQueries({ queryKey: ['histori-mpasi', id] });
+    queryClient.invalidateQueries({ queryKey: ['sasaran', 'balita'] });
+  };
+
   const mutationUpdate = useMutation({
     mutationFn: (formData) => api.put(`/monitoring-mpasi/${editingItem.id}`, formData),
     onSuccess: () => {
       toast.success('Evaluasi MPASI berhasil diperbarui!');
-      queryClient.invalidateQueries({ queryKey: ['mpasi', id] });
+      invalidateMpasi();
       closeDialog();
     },
     onError: (error) => {
@@ -90,7 +97,7 @@ const MpasiTab = ({ id }) => {
     mutationFn: (itemId) => api.delete(`/monitoring-mpasi/${itemId}`),
     onSuccess: () => {
       toast.success('Catatan evaluasi dihapus.');
-      queryClient.invalidateQueries({ queryKey: ['mpasi', id] });
+      invalidateMpasi();
       setDeleteItem(null);
     },
     onError: (error) => toast.error(error.response?.data?.message || 'Gagal menghapus evaluasi')

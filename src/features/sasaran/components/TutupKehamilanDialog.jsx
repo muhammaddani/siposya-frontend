@@ -73,8 +73,9 @@ const TutupKehamilanDialog = ({ isOpen, onClose, bumil }) => {
         : { status: data.status, tanggal_selesai: data.tanggal_selesai, catatan: data.catatan };
       await api.put(`/sasaran/bumil/${bumil.id}/tutup-kehamilan`, payload);
       toast.success(`Kehamilan berhasil ditutup dengan status: ${data.status === 'selesai' ? 'Selesai/Melahirkan' : 'Keguguran'}.`);
-      queryClient.invalidateQueries(['bumil']);
-      queryClient.invalidateQueries(['bumil', bumil.id]);
+      // Sintaks v5 (objek filter). Bentuk array lama meng-invalidasi SEMUA query.
+      queryClient.invalidateQueries({ queryKey: ['sasaran', 'bumil'] });
+      queryClient.invalidateQueries({ queryKey: ['riwayat', 'bumil', bumil.id] });
       reset();
       onClose();
     } catch (error) {

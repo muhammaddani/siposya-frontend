@@ -48,12 +48,22 @@ async function getToken(request: any, username: string) {
 test.beforeAll(async ({ request }) => {
   adminToken = await getToken(request, 'admin');
 
-  // Fetch users with roles
-  let resBidan = await request.get(`${API_HOST}/api/v1/master/user?role=bidan`, { headers: { Authorization: `Bearer ${adminToken}` } });
-  bidanUsername = (await resBidan.json()).data.data[0].username;
+  // Bidan & kader khusus spec ini. Jangan memakai user seeder: urutannya acak, dan PUT
+  // posyandu_ids di bawah akan menimpa penugasan aslinya yang diandalkan spec lain.
+  const tsUser = Date.now().toString().slice(-6) + Math.floor(Math.random() * 1000).toString();
+  const resBidan = await request.post(`${API_HOST}/api/v1/master/user`, {
+    headers: { Authorization: `Bearer ${adminToken}` },
+    data: { username: `bdn_pb_${tsUser}`, password: 'password123', nama_lengkap: 'Bidan Pelayanan Balita', jenis_kelamin: 'P', role: 'bidan', posyandu_ids: [1] }
+  });
+  const bidan = (await resBidan.json()).data;
+  bidanUsername = bidan.username;
 
-  let resKader = await request.get(`${API_HOST}/api/v1/master/user?role=kader`, { headers: { Authorization: `Bearer ${adminToken}` } });
-  kaderUsername = (await resKader.json()).data.data[0].username;
+  const resKader = await request.post(`${API_HOST}/api/v1/master/user`, {
+    headers: { Authorization: `Bearer ${adminToken}` },
+    data: { username: `kdr_pb_${tsUser}`, password: 'password123', nama_lengkap: 'Kader Pelayanan Balita', jenis_kelamin: 'P', role: 'kader', posyandu_ids: [1] }
+  });
+  const kader = (await resKader.json()).data;
+  kaderUsername = kader.username;
 
   let resKps = await request.get(`${API_HOST}/api/v1/master/user?role=kepala_puskesmas`, { headers: { Authorization: `Bearer ${adminToken}` } });
   kpsUsername = (await resKps.json()).data.data[0].username;
@@ -91,12 +101,10 @@ test.beforeAll(async ({ request }) => {
   posyanduBId = (await res.json()).data.id;
 
   // Bind Users to Posyandu
-  const kader = (await resKader.json()).data.data[0];
   await request.put(`${API_HOST}/api/v1/master/user/${kader.id}`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { username: kader.username, nama_lengkap: kader.nama_lengkap, jenis_kelamin: kader.jenis_kelamin, role: kader.role, posyandu_ids: [posyanduId] }
   });
-  const bidan = (await resBidan.json()).data.data[0];
   await request.put(`${API_HOST}/api/v1/master/user/${bidan.id}`, {
     headers: { Authorization: `Bearer ${adminToken}` },
     data: { username: bidan.username, nama_lengkap: bidan.nama_lengkap, jenis_kelamin: bidan.jenis_kelamin, role: bidan.role, posyandu_ids: [posyanduId, posyanduBId] }

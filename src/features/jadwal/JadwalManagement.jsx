@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/axios';
 import { toast } from 'sonner';
 import { usePosyandu } from '@/hooks/useMasterData';
+import { ringkasHasilMassal, pesanGagalMassal } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { 
   format, 
@@ -222,12 +223,25 @@ const JadwalManagement = () => {
             toast.error("Silakan pilih minimal 1 Posyandu");
             return;
         }
-        await Promise.all(posyandusData.map(id => api.post('/jadwal-posyandu', { 
+        // Satu request per posyandu (tanpa endpoint batch): sebagian bisa gagal (mis. sudah ada
+        // jadwal di bulan itu). Yang berhasil dilaporkan, yang gagal tetap di form untuk diulang.
+        const results = await Promise.allSettled(posyandusData.map(id => api.post('/jadwal-posyandu', { 
             posyandu_id: id, 
             tanggal_sesi: data.tanggal_sesi,
             petugas: data.petugas
         })));
-        toast.success(`Jadwal Posyandu berhasil ditambahkan untuk ${posyandusData.length} posyandu`);
+        const labels = posyandusData.map(id => posyandus.find(p => String(p.id) === String(id))?.nama_posyandu ?? `Posyandu #${id}`);
+        const { jumlahBerhasil, gagal } = ringkasHasilMassal(results, labels);
+        queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
+
+        if (jumlahBerhasil > 0) {
+          toast.success(`Jadwal Posyandu berhasil ditambahkan untuk ${jumlahBerhasil} posyandu`);
+        }
+        if (gagal.length > 0) {
+          toast.error(`${gagal.length} posyandu gagal dijadwalkan. ${pesanGagalMassal(gagal)}`, { duration: 10000 });
+          setValue('posyandu_id', gagal.map(g => posyandusData[g.index]));
+          return;
+        }
       }
       setIsDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });

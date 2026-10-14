@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Download, FileSpreadsheet, Loader2 } from 'lucide-react';
 import api from '@/lib/axios';
 import { toast } from 'sonner';
@@ -79,7 +79,6 @@ const LaporanLayout = () => {
   const [downloadingId, setDownloadingId] = useState(null);
 
   // State untuk dropdown filter
-  const [posyanduList, setPosyanduList] = useState([]);
   const [selectedPosyanduId, setSelectedPosyanduId] = useState(null);
   const [posyanduError, setPosyanduError] = useState(false);
 
@@ -89,21 +88,19 @@ const LaporanLayout = () => {
 
   // Load master data handled by usePosyandu hook automatically
 
-  // Set posyandu list berdasarkan role
-  useEffect(() => {
+  // Daftar posyandu diturunkan langsung (bukan state + effect): default `= []` dari query yang
+  // belum selesai adalah array baru tiap render, sehingga setState di effect memicu loop render.
+  const posyanduList = useMemo(() => {
     const isGlobalRole = ['admin', 'kepala_puskesmas', 'koordinator_imunisasi', 'koordinator_gizi', 'petugas_gizi'].includes(user?.role);
-    if (isGlobalRole) {
-      setPosyanduList(masterPosyandus);
-      if (masterPosyandus.length === 1 && !selectedPosyanduId) {
-        setSelectedPosyanduId(masterPosyandus[0].id.toString());
-      }
-    } else if (user?.posyandus) {
-      setPosyanduList(user.posyandus);
-      if (user.posyandus.length === 1 && !selectedPosyanduId) {
-        setSelectedPosyanduId(user.posyandus[0].id.toString());
-      }
+    return isGlobalRole ? masterPosyandus : (user?.posyandus ?? []);
+  }, [user?.role, user?.posyandus, masterPosyandus]);
+
+  // Pilih otomatis bila hanya ada satu posyandu.
+  useEffect(() => {
+    if (posyanduList.length === 1 && !selectedPosyanduId) {
+      setSelectedPosyanduId(posyanduList[0].id.toString());
     }
-  }, [user, masterPosyandus, selectedPosyanduId, selectedBulan, selectedTahun]);
+  }, [posyanduList, selectedPosyanduId]);
 
   const handleDownload = async (format) => {
     const isGlobalRole = ['admin', 'kepala_puskesmas', 'koordinator_imunisasi', 'koordinator_gizi', 'petugas_gizi'].includes(user?.role);

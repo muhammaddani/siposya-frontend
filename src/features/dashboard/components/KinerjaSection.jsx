@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import { TrendingUp, Users, Loader2, Filter } from 'lucide-react';
 import api from '@/lib/axios';
@@ -17,10 +17,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+// Sama dengan validasi BE (DashboardController: min 2000, max 2050).
+const TAHUN_MIN = 2000;
+const TAHUN_MAX = 2050;
+
 const KinerjaSection = () => {
   const currentDate = new Date();
   const [bulan, setBulan] = useState(currentDate.getMonth() + 1);
   const [tahun, setTahun] = useState(currentDate.getFullYear());
+  // Isi kotak tahun yang sedang diketik; query hanya memakai `tahun` yang sudah valid
+  // (nilai antara seperti "202" tidak dikirim ke server).
+  const [tahunInput, setTahunInput] = useState(String(currentDate.getFullYear()));
   const [posyanduId, setPosyanduId] = useState('all');
   const [showFilter, setShowFilter] = useState(false);
 
@@ -39,7 +46,7 @@ const KinerjaSection = () => {
     }
   }, [availablePosyandus, posyanduId]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['dashboard', 'kinerja', bulan, tahun, posyanduId],
     queryFn: async () => {
       const response = await api.get('/dashboard/kinerja-posyandu', {
@@ -48,7 +55,15 @@ const KinerjaSection = () => {
       return response.data.data;
     },
     staleTime: 5 * 60 * 1000, // Cache valid selama 5 menit
+    // Pertahankan data lama saat filter berganti, agar filter tidak ter-unmount oleh spinner.
+    placeholderData: keepPreviousData,
   });
+
+  const handleTahunChange = (value) => {
+    setTahunInput(value);
+    const n = Number(value);
+    if (/^\d{4}$/.test(value) && n >= TAHUN_MIN && n <= TAHUN_MAX) setTahun(n);
+  };
 
   if (isLoading) {
     return (
@@ -58,7 +73,13 @@ const KinerjaSection = () => {
     );
   }
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <Card className="h-full min-h-[200px] flex items-center justify-center p-6 text-sm text-slate-500">
+        {isError ? 'Gagal memuat kinerja posyandu. Muat ulang halaman untuk mencoba lagi.' : 'Data kinerja belum tersedia.'}
+      </Card>
+    );
+  }
 
   // Siapkan data untuk Recharts
   const chartData = [
@@ -132,11 +153,12 @@ const KinerjaSection = () => {
             </Select>
             <input 
               type="number" 
-              min="2000"
-              max="2100"
+              min={TAHUN_MIN}
+              max={TAHUN_MAX}
               className="h-9 w-24 shrink-0 rounded-lg border border-input bg-white px-3 py-1 text-sm outline-none transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500"
-              value={tahun}
-              onChange={(e) => setTahun(Number(e.target.value))}
+              value={tahunInput}
+              onChange={(e) => handleTahunChange(e.target.value)}
+              onBlur={() => setTahunInput(String(tahun))}
             />
           </div>
         </div>

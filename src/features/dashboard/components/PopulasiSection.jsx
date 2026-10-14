@@ -50,7 +50,10 @@ const PopulasiSection = () => {
         <div className="bg-slate-50 p-4 border-b border-slate-100 flex justify-between items-center">
           <div>
             <p className="text-xs text-slate-500 font-medium">TOTAL SASARAN</p>
-            <p className="text-2xl font-black text-slate-800">{totalBalita + totalBumil + totalNifas} <span className="text-sm font-normal text-slate-500">Jiwa</span></p>
+            {/* Jumlah sasaran per program, bukan jumlah orang: ibu yang bersalin bulan ini
+                tercatat sebagai sasaran bumil sekaligus nifas. */}
+            <p className="text-2xl font-black text-slate-800">{totalBalita + totalBumil + totalNifas} <span className="text-sm font-normal text-slate-500">Sasaran</span></p>
+            <p className="text-[11px] text-slate-400">Satu ibu bisa terhitung sebagai bumil & nifas di bulan yang sama.</p>
           </div>
           <div className="flex gap-3 text-right">
             <div>

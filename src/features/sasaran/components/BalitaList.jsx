@@ -95,6 +95,9 @@ const BalitaList = () => {
   const handleFormSuccess = () => {
     setIsFormOpen(false);
     queryClient.invalidateQueries({ queryKey: ['sasaran', 'balita'] });
+    // Pendaftaran balita bisa menutup kehamilan aktif ibunya secara otomatis (BE).
+    queryClient.invalidateQueries({ queryKey: ['sasaran', 'bumil'] });
+    queryClient.invalidateQueries({ queryKey: ['riwayat', 'bumil'] });
   };
 
   const handleSort = (key) => {

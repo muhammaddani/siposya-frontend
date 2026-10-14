@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import ProtectedRoute from '../components/layout/ProtectedRoute';
+import { defaultPathForRole } from './defaultPath';
 import MainLayout from '../components/layout/MainLayout';
 import { useAuth } from '../hooks/useAuth';
 
@@ -36,11 +37,7 @@ const AppRoutes = () => {
 
   const getDefaultPath = () => {
     if (!isAuthenticated || !user) return '/login';
-    if (user.role === 'kader' || user.role === 'nakes') return '/kunjungan';
-    if (user.role === 'petugas_gizi') return '/mpasi';
-    if (user.role === 'koordinator_imunisasi' || user.role === 'koordinator_gizi' || user.role === 'kepala_puskesmas' || user.role === 'bidan') return '/dashboard';
-    if (user.role === 'admin') return '/admin/users';
-    return '/dashboard';
+    return defaultPathForRole(user.role);
   };
 
   return (

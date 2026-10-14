@@ -98,6 +98,8 @@ const BumilList = () => {
   const handleFormSuccess = () => {
     setIsFormOpen(false);
     queryClient.invalidateQueries({ queryKey: ['sasaran', 'bumil'] });
+    // Hamil Baru/edit mengubah episode kehamilan yang tampil di dialog riwayat.
+    queryClient.invalidateQueries({ queryKey: ['riwayat', 'bumil'] });
   };
 
   const handleSort = (key) => {

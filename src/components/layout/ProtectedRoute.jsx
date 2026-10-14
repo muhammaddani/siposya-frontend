@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import useAuthStore from '../../store/authStore';
+import { defaultPathForRole } from '../../routes/defaultPath';
 
 const ProtectedRoute = ({ allowedRoles }) => {
   const { isAuthenticated, user } = useAuth();
@@ -22,8 +23,7 @@ const ProtectedRoute = ({ allowedRoles }) => {
   if (allowedRoles && allowedRoles.length > 0) {
     if (!allowedRoles.includes(user.role)) {
       // Jika role tidak sesuai, tendang ke halaman default berdasarkan role
-      const defaultPath = (user.role === 'kader' || user.role === 'nakes') ? '/kunjungan' : '/dashboard';
-      return <Navigate to={defaultPath} replace />;
+      return <Navigate to={defaultPathForRole(user.role)} replace />;
     }
   }
 

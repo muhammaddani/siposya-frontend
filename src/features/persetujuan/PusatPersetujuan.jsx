@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/axios';
+import { ringkasHasilMassal, pesanGagalMassal } from '@/lib/utils';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
 import { id as localeID } from 'date-fns/locale';
@@ -82,6 +83,8 @@ const PusatPersetujuan = () => {
         tipe: 'mpasi',
         nama_lokasi: j.jadwal_posyandu?.posyandu?.nama_posyandu,
         tanggal: j.jadwal_posyandu?.tanggal_sesi,
+        // Jadwal MPASI tidak punya status sesi sendiri; status ikut sesi Posyandu induknya.
+        status: j.jadwal_posyandu?.status,
         petugas_names: j.petugas.map(p => p.nama_lengkap).join(', '),
       }));
 
@@ -151,18 +154,58 @@ const PusatPersetujuan = () => {
     setPage(1);
   }, [activeTab]);
 
+  // Pilihan hanya untuk item yang terlihat: pindah halaman mengosongkan pilihan agar tidak ada
+  // jadwal di halaman lain yang ikut tersetujui tanpa terlihat.
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [page]);
+
   const totalPages = Math.ceil(filteredData.length / itemsPerPage) || 1;
   const paginatedData = useMemo(() => {
     const start = (page - 1) * itemsPerPage;
     return filteredData.slice(start, start + itemsPerPage);
   }, [filteredData, page]);
 
-  const handleSelectAll = (e) => {
+  const uniqueIdOf = (item) => `${item.tipe}-${item.id}`;
+
+  // Desktop memilih item di halaman aktif; mobile menampilkan (dan memilih) semua item.
+  const isAllSelected = (items) => items.length > 0 && items.every(item => selectedIds.includes(uniqueIdOf(item)));
+
+  const handleSelectAll = (items) => (e) => {
+    const ids = items.map(uniqueIdOf);
     if (e.target.checked) {
-      setSelectedIds(paginatedData.map(item => `${item.tipe}-${item.id}`));
+      setSelectedIds(prev => [...new Set([...prev, ...ids])]);
     } else {
-      setSelectedIds([]);
+      setSelectedIds(prev => prev.filter(id => !ids.includes(id)));
     }
+  };
+
+  const labelOf = (uniqueId) => {
+    const item = combinedData.find(i => uniqueIdOf(i) === uniqueId);
+    if (!item) return uniqueId;
+    const tanggal = item.tanggal ? format(parseISO(item.tanggal), 'dd MMM yyyy', { locale: localeID }) : '';
+    return `${item.tipe === 'posyandu' ? 'Posyandu' : 'MPASI'} ${item.nama_lokasi ?? ''} ${tanggal}`.trim();
+  };
+
+  // Request per jadwal (tanpa endpoint batch): laporkan yang gagal beserta pesan server, dan
+  // biarkan yang gagal tetap terpilih agar bisa langsung diulang.
+  const prosesMassal = async (payload, kataKerja) => {
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map(uniqueId => {
+      const [tipe, id] = uniqueId.split('-');
+      const endpoint = tipe === 'posyandu' ? `/jadwal-posyandu/${id}/approve` : `/jadwal-mpasi/${id}/approve`;
+      return api.patch(endpoint, payload);
+    }));
+    const { jumlahBerhasil, gagal } = ringkasHasilMassal(results, ids.map(labelOf));
+
+    if (jumlahBerhasil > 0) toast.success(`${jumlahBerhasil} jadwal berhasil ${kataKerja}`);
+    if (gagal.length > 0) {
+      toast.error(`${gagal.length} jadwal gagal ${kataKerja}. ${pesanGagalMassal(gagal)}`, { duration: 10000 });
+    }
+    setSelectedIds(gagal.map(g => ids[g.index]));
+    queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
+    queryClient.invalidateQueries({ queryKey: ['jadwal-mpasi'] });
+    return gagal.length === 0;
   };
 
   const handleSelectRow = (uniqueId) => {
@@ -180,20 +223,7 @@ const PusatPersetujuan = () => {
     setIsSubmitting(true);
 
     try {
-      const promises = selectedIds.map(uniqueId => {
-        const [tipe, id] = uniqueId.split('-');
-        const endpoint = tipe === 'posyandu' ? `/jadwal-posyandu/${id}/approve` : `/jadwal-mpasi/${id}/approve`;
-        return api.patch(endpoint, { status_acc: 'disetujui' });
-      });
-
-      await Promise.all(promises);
-
-      toast.success(`${selectedIds.length} jadwal berhasil disetujui`);
-      setSelectedIds([]);
-      queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
-      queryClient.invalidateQueries({ queryKey: ['jadwal-mpasi'] });
-    } catch {
-      toast.error('Gagal menyetujui beberapa jadwal');
+      await prosesMassal({ status_acc: 'disetujui' }, 'disetujui');
     } finally {
       setIsSubmitting(false);
     }
@@ -241,15 +271,7 @@ const PusatPersetujuan = () => {
     setIsSubmitting(true);
     try {
       if (isBulkAction) {
-        const promises = selectedIds.map(uniqueId => {
-          const [tipe, id] = uniqueId.split('-');
-          const endpoint = tipe === 'posyandu' ? `/jadwal-posyandu/${id}/approve` : `/jadwal-mpasi/${id}/approve`;
-          return api.patch(endpoint, { status_acc: 'ditolak', alasan_penolakan: alasanPenolakan });
-        });
-
-        await Promise.all(promises);
-        toast.success(`${selectedIds.length} jadwal berhasil ditolak`);
-        setSelectedIds([]);
+        await prosesMassal({ status_acc: 'ditolak', alasan_penolakan: alasanPenolakan }, 'ditolak');
       } else {
         const endpoint = selectedItem.tipe === 'posyandu' ? `/jadwal-posyandu/${selectedItem.id}/approve` : `/jadwal-mpasi/${selectedItem.id}/approve`;
         await api.patch(endpoint, {
@@ -345,8 +367,8 @@ const PusatPersetujuan = () => {
             <input
               type="checkbox"
               className="rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer h-5 w-5"
-              checked={filteredData.length > 0 && selectedIds.length === filteredData.length}
-              onChange={handleSelectAll}
+              checked={isAllSelected(filteredData)}
+              onChange={handleSelectAll(filteredData)}
             />
             <span className="text-sm font-medium text-slate-700">Pilih Semua ({filteredData.length})</span>
           </div>
@@ -467,8 +489,8 @@ const PusatPersetujuan = () => {
                     <input
                       type="checkbox"
                       className="rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer"
-                      checked={filteredData.length > 0 && selectedIds.length === filteredData.length}
-                      onChange={handleSelectAll}
+                      checked={isAllSelected(paginatedData)}
+                      onChange={handleSelectAll(paginatedData)}
                     />
                   </th>
                 )}
