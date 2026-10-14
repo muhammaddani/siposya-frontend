@@ -71,14 +71,20 @@ export const useAuth = () => {
     },
   });
 
-  // Mutasi untuk Logout
+  // Mutasi untuk Logout. Sesi lokal SELALU diakhiri, walau request ke server gagal
+  // (jaringan putus/timeout), agar user tidak tertinggal login di perangkat bersama.
+  // Cache React Query dibersihkan otomatis saat token berubah (lib/queryClient.js).
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await api.post('/auth/logout');
+      try {
+        await api.post('/auth/logout');
+        return { serverOk: true };
+      } catch {
+        return { serverOk: false };
+      }
     },
-    onSuccess: () => {
+    onSettled: () => {
       logout();
-      queryClient.clear(); // Bersihkan semua cache React Query
     },
   });
 

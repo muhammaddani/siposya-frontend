@@ -16,13 +16,12 @@ const SidebarProfile = ({ onClose }) => {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
-    try {
-      await logout();
-      toast.info('Anda telah keluar dari sistem.');
-      navigate('/login', { replace: true });
-    } catch {
-      toast.error('Gagal melakukan logout');
+    const { serverOk } = await logout();
+    toast.info('Anda telah keluar dari sistem.');
+    if (!serverOk) {
+      toast.warning('Server tidak dapat dihubungi. Sesi lokal sudah diakhiri, tetapi token di server baru kedaluwarsa otomatis nanti.');
     }
+    navigate('/login', { replace: true });
   };
 
   return (
