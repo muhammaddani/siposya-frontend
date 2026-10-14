@@ -33,6 +33,8 @@ const Login = () => {
     } catch (error) {
       if (error.response?.status === 401) {
         toast.error('Username atau password Anda salah.');
+      } else if (error.response?.status === 429) {
+        toast.error(error.response?.data?.message || 'Terlalu banyak percobaan login. Coba lagi sebentar lagi.');
       } else if (error.response?.status === 422) {
         toast.error('Format input tidak valid. Periksa kembali form Anda.');
       } else {

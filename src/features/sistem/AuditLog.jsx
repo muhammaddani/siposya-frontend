@@ -228,6 +228,7 @@ const AuditLog = () => {
     if (act.includes('updated') || act === 'updated' || act.includes('ubah') || act.includes('edit')) return 'bg-blue-100 text-blue-700 border-blue-200';
     if (act.includes('deleted') || act === 'deleted' || act.includes('hapus')) return 'bg-red-100 text-red-700 border-red-200';
     if (act === 'logout_idle') return 'bg-slate-100 text-slate-600 border-slate-200';
+    if (act === 'password_reset_by_admin') return 'bg-amber-100 text-amber-700 border-amber-200';
     return 'bg-slate-100 text-slate-700 border-slate-200';
   };
 
@@ -240,6 +241,7 @@ const AuditLog = () => {
     if (act === 'logout_idle') return 'Sesi Habis (Idle)';
     if (act === 'login_success') return 'Login Sukses';
     if (act === 'login_failed') return 'Login Gagal';
+    if (act === 'password_reset_by_admin') return 'Password Direset Admin';
     return action;
   };
 

@@ -463,6 +463,9 @@ const UserManagement = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Password{editingId ? ' (Opsional)' : <span className="text-red-500">*</span>}</Label>
+                  {editingId && (
+                    <p className="text-xs text-slate-500">Mengisi password baru akan mengeluarkan pengguna ini dari semua perangkat.</p>
+                  )}
                   <div className="relative">
                     <Input
                       type={showPassword ? "text" : "password"}
@@ -516,13 +519,17 @@ const UserManagement = () => {
                 <div className="space-y-2">
                   <Label>Peran / Jabatan<span className="text-red-500">*</span></Label>
                   <select
-                    className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="flex h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-100 disabled:text-slate-500"
+                    disabled={!!editingId && editingId === currentUser?.id}
                     {...register('role')}
                   >
                     {Object.entries(ROLE_DISPLAY).map(([val, label]) => (
                       <option key={val} value={val}>{label}</option>
                     ))}
                   </select>
+                  {!!editingId && editingId === currentUser?.id && (
+                    <p className="text-xs text-slate-500">Peran akun Anda sendiri tidak dapat diubah.</p>
+                  )}
                   {errors.role && <p className="text-xs text-red-500">{errors.role.message}</p>}
                 </div>
               </div>
