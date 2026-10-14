@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalBulanMonitoringBerikutnya, geserTanggalSesiKeHariIni, cariEvaluasiHistoris } from './helpers/e2e';
+import { API_HOST, tanggalRelatif, tanggalBulanMonitoringBerikutnya, geserTanggalSesi, geserTanggalSesiKeHariIni, cariEvaluasiHistoris } from './helpers/e2e';
 
 let adminToken: string;
 let kpsToken: string;
@@ -17,6 +17,8 @@ let posyanduId: number;
 let posyanduBId: number;
 let jadwalPosyanduId: number;
 let jadwalMpasiId: number;
+let jadwalPosyanduSweepingId: number;
+let jadwalMpasiSweepingId: number;
 
 let balitaNormalId: number;
 let balitaBId: number;
@@ -32,6 +34,7 @@ let balitaLiveUpdateId: number;
 let balitaSweepingUpdateId: number;
 let balitaDeletePgId: number;
 let balitaDeleteKgId: number;
+let balitaTanpaKunjunganId: number;
 
 let evaluasiLiveId: number;
 let evaluasiSweepingId: number;
@@ -178,48 +181,49 @@ test.beforeAll(async ({ request }) => {
   tanggalHistoris = historis.tanggal;
   gizi7Token = await getToken(request, historis.petugas);
 
-  // 3. Create Jadwal Posyandu (disetujui). Jadwal MPASI hanya sah di bulan Mar/Jun/Sep/Des,
-  //    jadi jadwal dibuat di bulan monitoring berikutnya lalu digeser ke hari ini (langkah 4b).
-  res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
-    headers: { Authorization: `Bearer ${kiToken}` },
-    data: { posyandu_id: posyanduId, tanggal_sesi: tanggalBulanMonitoringBerikutnya(), petugas: [nakes.id] }
-  });
-  if (!res.ok()) {
-    throw new Error(`Gagal create jadwal posyandu: ${await res.text()}`);
-  }
-  jadwalPosyanduId = (await res.json()).data.id;
+  // 3. Dua jadwal (disetujui), masing-masing dengan jadwal MPASI (disetujui, petugas: pgAssigned):
+  //    - sesi sweeping: berlangsung lalu ditutup, kunjungan rumahnya dilakukan hari ini, lalu
+  //      sesinya digeser ke kemarin (sweeping atas sesi yang sudah lewat);
+  //    - sesi live: sesi hari ini yang sedang berlangsung.
+  //    Jadwal MPASI hanya sah di bulan Mar/Jun/Sep/Des, jadi keduanya dibuat di bulan monitoring
+  //    berikutnya (satu jadwal per bulan per posyandu) lalu digeser tanggalnya.
+  const buatJadwalDenganMpasi = async (tanggalSesi: string) => {
+    let r = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
+      headers: { Authorization: `Bearer ${kiToken}` },
+      data: { posyandu_id: posyanduId, tanggal_sesi: tanggalSesi, petugas: [nakes.id] }
+    });
+    if (!r.ok()) {
+      throw new Error(`Gagal create jadwal posyandu: ${await r.text()}`);
+    }
+    const jpId = (await r.json()).data.id;
+    await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jpId}/approve`, {
+      headers: { Authorization: `Bearer ${kpsToken}` },
+      data: { status_acc: 'disetujui' }
+    });
 
-  await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalPosyanduId}/approve`, {
-    headers: { Authorization: `Bearer ${kpsToken}` },
-    data: { status_acc: 'disetujui' }
-  });
+    r = await request.post(`${API_HOST}/api/v1/jadwal-mpasi`, {
+      headers: { Authorization: `Bearer ${kgToken}` },
+      data: { jadwal_posyandu_id: jpId, petugas: [pgAssigned.id] }
+    });
+    if (!r.ok()) {
+      throw new Error(`Gagal create jadwal MPASI: ${await r.text()}`);
+    }
+    const mpasiId = (await r.json()).data.id;
+    await request.patch(`${API_HOST}/api/v1/jadwal-mpasi/${mpasiId}/approve`, {
+      headers: { Authorization: `Bearer ${kpsToken}` },
+      data: { status_acc: 'disetujui' }
+    });
+    return { jpId, mpasiId };
+  };
 
-  // 4. Create Jadwal MPASI Hari Ini (disetujui, petugas: pgAssigned.id)
-  res = await request.post(`${API_HOST}/api/v1/jadwal-mpasi`, {
-    headers: { Authorization: `Bearer ${kgToken}` },
-    data: { jadwal_posyandu_id: jadwalPosyanduId, petugas: [pgAssigned.id] }
-  });
-  if (!res.ok()) {
-    throw new Error(`Gagal create jadwal MPASI: ${await res.text()}`);
-  }
-  const resMpasiJson = await res.json();
-  jadwalMpasiId = resMpasiJson.data.id;
+  const sesiSweeping = await buatJadwalDenganMpasi(tanggalBulanMonitoringBerikutnya(10, 1));
+  jadwalPosyanduSweepingId = sesiSweeping.jpId;
+  jadwalMpasiSweepingId = sesiSweeping.mpasiId;
+  const sesiLive = await buatJadwalDenganMpasi(tanggalBulanMonitoringBerikutnya(10, 2));
+  jadwalPosyanduId = sesiLive.jpId;
+  jadwalMpasiId = sesiLive.mpasiId;
 
-  await request.patch(`${API_HOST}/api/v1/jadwal-mpasi/${jadwalMpasiId}/approve`, {
-    headers: { Authorization: `Bearer ${kpsToken}` },
-    data: { status_acc: 'disetujui' }
-  });
-
-  // 4b. Geser sesi ke hari ini agar alur "sesi hari ini" bisa diuji di bulan apa pun.
-  geserTanggalSesiKeHariIni(jadwalPosyanduId);
-
-  // 5. Buka sesi Posyandu (start) oleh Bidan
-  await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
-    headers: { Authorization: `Bearer ${bidanToken}` },
-    data: { posyandu_id: posyanduId }
-  });
-
-  // 6. Buat Balitas via REST API
+  // 4. Buat Balitas via REST API
   balitaNormalId = await createBalita(request, posyanduId, 10, 'Normal');
   balitaBId = await createBalita(request, posyanduBId, 10, 'PosB');
   balitaMudaId = await createBalita(request, posyanduId, 3, 'Muda');
@@ -234,8 +238,16 @@ test.beforeAll(async ({ request }) => {
   balitaSweepingUpdateId = await createBalita(request, posyanduId, 12, 'SwpUpd');
   balitaDeletePgId = await createBalita(request, posyanduId, 10, 'DelPg');
   balitaDeleteKgId = await createBalita(request, posyanduId, 10, 'DelKg');
+  balitaTanpaKunjunganId = await createBalita(request, posyanduId, 10, 'TanpaKunj');
 
-  // 7. Siapkan Kunjungan Rumah (Sweeping) untuk 4 balita sweeping
+  // 5. Sesi sweeping: buka hari ini, check-in 4 balita, tutup paksa (antrean menjadi 'mangkir'),
+  //    mulai kunjungan rumah hari ini, lalu geser sesinya ke kemarin.
+  geserTanggalSesiKeHariIni(jadwalPosyanduSweepingId);
+  await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
+    headers: { Authorization: `Bearer ${bidanToken}` },
+    data: { posyandu_id: posyanduId }
+  });
+
   const sweepingBalitaIds = [
     balitaSweepingBidanId,
     balitaSweepingNakesId,
@@ -251,21 +263,47 @@ test.beforeAll(async ({ request }) => {
     kunjSweepingIds.push((await ckRes.json()).data.id);
   }
 
-  // Tutup paksa sesi agar antrean menjadi 'mangkir'
   await request.post(`${API_HOST}/api/v1/jadwal-posyandu/close`, {
     headers: { Authorization: `Bearer ${bidanToken}` },
     data: { posyandu_id: posyanduId, force: true }
   });
 
-  // Mulai sweeping untuk ke-4 kunjungan
   for (const kId of kunjSweepingIds) {
-    await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kId}/mulai-sweeping`, {
+    const swRes = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kId}/mulai-sweeping`, {
       headers: { Authorization: `Bearer ${kaderToken}` }
     });
+    if (!swRes.ok()) {
+      throw new Error(`Gagal mulai sweeping ${kId}: ${await swRes.text()}`);
+    }
+  }
+  geserTanggalSesi(jadwalPosyanduSweepingId, tanggalRelatif(-1));
+
+  // 6. Sesi live hari ini: buka sesi dan check-in balita yang dievaluasi saat sesi berlangsung.
+  //    Evaluasi MPASI wajib terikat pada kunjungan hari ini di sesi jadwal MPASI-nya.
+  geserTanggalSesiKeHariIni(jadwalPosyanduId);
+  res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
+    headers: { Authorization: `Bearer ${bidanToken}` },
+    data: { posyandu_id: posyanduId }
+  });
+  if (!res.ok()) {
+    throw new Error(`Gagal membuka sesi live: ${await res.text()}`);
+  }
+  const balitaSesiLive = [
+    balitaNormalId, balitaDuplikatId, balitaLiveBidanId, balitaLivePgId,
+    balitaLiveUpdateId, balitaDeletePgId, balitaDeleteKgId
+  ];
+  for (const bId of balitaSesiLive) {
+    const ckRes = await request.post(`${API_HOST}/api/v1/kunjungan/balita/check-in`, {
+      headers: { Authorization: `Bearer ${kaderToken}` },
+      data: { id: bId }
+    });
+    if (!ckRes.ok()) {
+      throw new Error(`Gagal check-in balita ${bId}: ${await ckRes.text()}`);
+    }
   }
 
 
-  // 8. Buat Initial Evaluasi MPASI
+  // 7. Buat Initial Evaluasi MPASI
   // Evaluasi duplikat
   await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
     headers: { Authorization: `Bearer ${kaderToken}` },
@@ -296,7 +334,7 @@ test.beforeAll(async ({ request }) => {
     headers: { Authorization: `Bearer ${kaderToken}` },
     data: {
       balita_id: balitaSweepingUpdateId.toString(),
-      jadwal_mpasi_id: jadwalMpasiId,
+      jadwal_mpasi_id: jadwalMpasiSweepingId,
       tanggal_monitoring: getToday(),
       asi: true,
       mpasi_daging_unggas: true,
@@ -429,7 +467,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
   test('M10-07 Bidan berhasil membuat evaluasi MPASI saat mode Sweeping (Kunjungan Rumah)', async ({ request }) => {
     const payload = {
       balita_id: balitaSweepingBidanId.toString(),
-      jadwal_mpasi_id: jadwalMpasiId,
+      jadwal_mpasi_id: jadwalMpasiSweepingId,
       tanggal_monitoring: getToday(),
       asi: true,
       mpasi_sereal: true,
@@ -448,7 +486,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
   test('M10-08 Tenaga Kesehatan (Nakes) berhasil membuat evaluasi MPASI saat mode Sweeping', async ({ request }) => {
     const payload = {
       balita_id: balitaSweepingNakesId.toString(),
-      jadwal_mpasi_id: jadwalMpasiId,
+      jadwal_mpasi_id: jadwalMpasiSweepingId,
       tanggal_monitoring: getToday(),
       asi: true,
       mpasi_telur: true
@@ -466,7 +504,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
   test('M10-09 Petugas Gizi dan Koordinator Gizi tetap ditolak membuat evaluasi awal saat Sweeping', async ({ request }) => {
     const payload = {
       balita_id: balitaSweepingPgId.toString(),
-      jadwal_mpasi_id: jadwalMpasiId,
+      jadwal_mpasi_id: jadwalMpasiSweepingId,
       tanggal_monitoring: getToday(),
       asi: true
     };
@@ -767,6 +805,31 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       headers: { Authorization: `Bearer ${kgToken}` }
     });
     expect(res.status()).toBe(404);
+  });
+
+  // M10-27 Evaluasi tidak bisa dicatat untuk balita yang tidak berkunjung (tanpa check-in/sweeping)
+  test('M10-27 Evaluasi MPASI ditolak bila balita belum check-in di sesi jadwal MPASI', async ({ request }) => {
+    const res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
+      headers: { Authorization: `Bearer ${kaderToken}` },
+      data: {
+        balita_id: balitaTanpaKunjunganId,
+        jadwal_mpasi_id: jadwalMpasiId,
+        tanggal_monitoring: getToday(),
+        asi: true
+      }
+    });
+    expect(res.status()).toBe(422);
+    expect((await res.json()).message).toContain('belum check-in');
+  });
+
+  // M10-28 Tanggal monitoring mengikuti kunjungan; tidak boleh dipindah ke tanggal lain
+  test('M10-28 Tanggal monitoring tidak dapat diubah saat revisi evaluasi', async ({ request }) => {
+    const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiLiveId}`, {
+      headers: { Authorization: `Bearer ${kaderToken}` },
+      data: { tanggal_monitoring: tanggalRelatif(-1), asi: true }
+    });
+    expect(res.status()).toBe(422);
+    expect((await res.json()).errors?.tanggal_monitoring?.[0]).toContain('tidak dapat diubah');
   });
 
 });
