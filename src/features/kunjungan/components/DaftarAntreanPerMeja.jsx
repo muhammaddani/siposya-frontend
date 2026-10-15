@@ -99,8 +99,10 @@ const DaftarAntreanPerMeja = ({ status, summaryData, emptyMessage = 'Tidak ada a
   };
 
   const handlePelayananSuccess = () => {
-    // Refresh data parent — semua tab otomatis ter-update
-    queryClient.invalidateQueries({ queryKey: ['antrean', 'hari-ini'] });
+    // Semua antrean (hari ini & Belum Hadir), riwayat sasaran, dan dasbor ikut segar.
+    queryClient.invalidateQueries({ queryKey: ['antrean'] });
+    queryClient.invalidateQueries({ queryKey: ['riwayat'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
 
   const handleDelete = async () => {

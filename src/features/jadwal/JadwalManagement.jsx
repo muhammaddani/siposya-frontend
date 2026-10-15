@@ -157,7 +157,7 @@ const JadwalManagement = () => {
         const jDate = format(parseISO(j.tanggal_sesi), 'yyyy-MM-dd');
         return jDate === selectedTanggalSesi && 
           j.id !== editId &&
-          j.status !== 'selesai' && j.status !== 'dibatalkan';
+          j.status !== 'selesai' && j.status !== 'dibatalkan' && j.status_acc !== 'ditolak';
       } catch {
         return false;
       }
@@ -233,6 +233,7 @@ const JadwalManagement = () => {
         const labels = posyandusData.map(id => posyandus.find(p => String(p.id) === String(id))?.nama_posyandu ?? `Posyandu #${id}`);
         const { jumlahBerhasil, gagal } = ringkasHasilMassal(results, labels);
         queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
+        queryClient.invalidateQueries({ queryKey: ['jadwal-mpasi'] }); // BE ikut mengubah jadwal MPASI anaknya
 
         if (jumlahBerhasil > 0) {
           toast.success(`Jadwal Posyandu berhasil ditambahkan untuk ${jumlahBerhasil} posyandu`);
@@ -245,6 +246,7 @@ const JadwalManagement = () => {
       }
       setIsDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
+      queryClient.invalidateQueries({ queryKey: ['jadwal-mpasi'] }); // BE ikut mengubah jadwal MPASI anaknya
     } catch (error) {
       toast.error(error.response?.data?.message || 'Gagal menyimpan Jadwal');
     }
@@ -257,6 +259,7 @@ const JadwalManagement = () => {
       await api.delete(`/jadwal-posyandu/${deleteId}`);
       toast.success('Jadwal Posyandu berhasil dihapus');
       queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
+      queryClient.invalidateQueries({ queryKey: ['jadwal-mpasi'] }); // BE ikut mengubah jadwal MPASI anaknya
     } catch (error) {
       toast.error(error.response?.data?.message || 'Gagal menghapus Jadwal');
     } finally {
@@ -270,6 +273,7 @@ const JadwalManagement = () => {
       await api.patch(`/jadwal-posyandu/${id}/approve`, { status_acc: status, alasan_penolakan: alasan });
       toast.success(`Jadwal Posyandu berhasil ${status === 'disetujui' ? 'disetujui' : 'ditolak'}`);
       queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
+      queryClient.invalidateQueries({ queryKey: ['jadwal-mpasi'] }); // BE ikut mengubah jadwal MPASI anaknya
     } catch (error) {
       toast.error(error.response?.data?.message || 'Gagal memproses persetujuan');
     }

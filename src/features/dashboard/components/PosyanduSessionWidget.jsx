@@ -127,6 +127,7 @@ const PosyanduSessionWidget = () => {
       const res = await api.post('/jadwal-posyandu/start', { posyandu_id: targetPosyanduId });
       setSession(res.data.data);
       queryClient.invalidateQueries({ queryKey: ['antrean'] });
+      queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
       toast.success(res.data.message || 'Sesi berhasil dibuka.');
       // Muat ulang status dari server agar label & tombol (mis. "Buka Kembali") tidak basi.
       await checkCurrentSession();
@@ -150,6 +151,7 @@ const PosyanduSessionWidget = () => {
       setShowForceCloseDialog(false);
       setForceCloseData(null);
       queryClient.invalidateQueries({ queryKey: ['antrean'] });
+      queryClient.invalidateQueries({ queryKey: ['jadwal-posyandu'] });
       toast.info(res.data.message || 'Sesi berhasil ditutup.');
       await checkCurrentSession();
     } catch (error) {
