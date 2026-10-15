@@ -612,19 +612,20 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     const token = await getToken(request, bidanUsername);
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjNormalId}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { asi_eksklusif: true, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
+      data: { asi_eksklusif: false, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
     });
     expect(res.status()).toBe(403);
     const body = await res.json();
     expect(body.message).toContain('Langkah 5 hanya boleh dilakukan oleh Kader');
   });
 
+  // Balita spec ini berumur ~45 bulan: ASI eksklusif hanya untuk usia <= 24 bulan (aturan umur BE).
   test('M7-25 Kader berhasil mengisi Langkah 5 Balita dan menuntaskan kunjungan (antri_meja_5 -> selesai)', async ({ request }) => {
     const token = await getToken(request, kaderUsername);
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjNormalId}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        asi_eksklusif: true,
+        asi_eksklusif: false,
         mt_pangan_lokal: false,
         mpasi_mbs_prohe_sesuai: true,
         mbg: false,
@@ -641,7 +642,7 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     // Selesaikan juga kunjBidanMeja4Id
     await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjBidanMeja4Id}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { asi_eksklusif: true, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
+      data: { asi_eksklusif: false, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
     });
   });
 
@@ -751,7 +752,7 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
     // Nakes langsung mengisi Langkah 5 (Edukasi) pada kunjSweeping3Id
     res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjSweeping3Id}/edukasi`, {
       headers: { Authorization: `Bearer ${nToken}` },
-      data: { asi_eksklusif: true, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
+      data: { asi_eksklusif: false, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
     });
     expect(res.status()).toBe(200);
   });
