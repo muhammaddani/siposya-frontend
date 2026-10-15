@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { toast } from 'sonner';
 import { Save, Loader2 } from 'lucide-react';
 import api from '@/lib/axios';
+import DialogKemungkinanDobel from './DialogKemungkinanDobel';
 import { useAuth } from '@/hooks/useAuth';
 import { usePosyandu } from '@/hooks/useMasterData';
 
@@ -48,7 +49,7 @@ const getBumilSchema = (requirePregnancy) => z.object({
     : z.any().optional().transform(v => (v === "" || v === null || v === "null" || v === undefined) ? null : Number(v)),
 });
 
-const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = false, readOnly = false }) => {
+const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = false, readOnly = false, onBukaDataLama }) => {
   const { user } = useAuth();
   const { data: posyandus = [] } = usePosyandu();
 
@@ -63,6 +64,8 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
   // State for Restore Mutasi
   const [showRestoreModal, setShowRestoreModal] = useState(false);
   const [pendingRestoreData, setPendingRestoreData] = useState(null);
+  // Kemungkinan data dobel (identitas sama, NIK berbeda) sebelum pendaftaran baru.
+  const [kandidatDobel, setKandidatDobel] = useState(null); // { kandidat, payload }
 
   // Jika sedang menambah user baru, atau daftar kehamilan baru, atau punya kehamilan aktif
   const requirePregnancy = !id || isNewPregnancy || hasActivePregnancy;
@@ -122,7 +125,10 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
           const response = await api.get(`/sasaran/check-nik/${watchNik}`);
           const data = response.data?.data;
           
-          if (data?.is_exists) {
+          if (data?.is_exists && data.tipe_sasaran !== 'ibu_hamil') {
+            // NIK milik sasaran jenis lain (mis. NIK ibu diketik di kolom NIK anak): bukan alur mutasi.
+            toast.warning(`NIK ini tercatat sebagai NIK balita (${data.nama}). Pastikan NIK yang diisi benar.`);
+          } else if (data?.is_exists) {
             if (data.status === 'soft_deleted') {
               setPendingRestoreData({
                 nik: watchNik,
@@ -153,7 +159,18 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
     }
   }, [watchNik, id, getValues]);
 
-  const onSubmit = async (data) => {
+  // Gagal mengecek (jaringan) tidak menahan pendaftaran.
+  const cariKandidatDobel = async (payload) => {
+    try {
+      const res = await api.get('/sasaran/check-duplikat', { params: { tipe: 'ibu_hamil', nik: payload.nik, tgl_lahir: payload.tanggal_lahir, nama: payload.nama_ibu } });
+      return res.data?.data ?? [];
+    } catch (err) {
+      console.error('Gagal mengecek data dobel:', err);
+      return [];
+    }
+  };
+
+  const onSubmit = async (data, lewatiCekDobel = false) => {
     setIsSubmitting(true);
     try {
       // Cari nagari_id berdasarkan posyandu yang dipilih agar selalu sinkron
@@ -183,6 +200,14 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
         await api.put(`/sasaran/bumil/${id}`, payload);
         toast.success('Data ibu hamil berhasil diperbarui.');
       } else {
+        // handleSubmit mengirim event sebagai argumen kedua: lewati hanya bila tepat `true`.
+        if (lewatiCekDobel !== true) {
+          const kandidat = await cariKandidatDobel(payload);
+          if (kandidat.length > 0) {
+            setKandidatDobel({ kandidat, payload: data });
+            return;
+          }
+        }
         await api.post('/sasaran/bumil', payload);
         toast.success('Data ibu hamil berhasil didaftarkan.');
       }
@@ -216,7 +241,22 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
     if (!pendingRestoreData) return;
     setIsSubmitting(true);
     try {
-      await api.post('/sasaran/bumil/restore-mutasi', pendingRestoreData);
+      // Isian form yang sudah diketik ikut disimpan (dulu dibuang diam-diam).
+      await api.post('/sasaran/bumil/restore-mutasi', {
+        ...pendingRestoreData,
+        posyandu_id: getValues('posyandu_id') || pendingRestoreData.posyandu_id,
+        alamat_lengkap: getValues('alamat_lengkap') || undefined,
+        no_telp: getValues('no_telp') || undefined,
+        // Kehamilan dari form ikut dicatat bila ibu tidak punya kehamilan aktif (dulu dibuang).
+        hpht_pendaftaran: getValues('hpht_pendaftaran') || undefined,
+        kehamilan_ke: getValues('kehamilan_ke') ? Number(getValues('kehamilan_ke')) : undefined,
+        jarak_tahun: getValues('jarak_tahun') === '' || getValues('jarak_tahun') == null ? undefined : Number(getValues('jarak_tahun')),
+        jarak_bulan: getValues('jarak_bulan') === '' || getValues('jarak_bulan') == null ? undefined : Number(getValues('jarak_bulan')),
+        berat_badan_sebelum_hamil: getValues('berat_badan_sebelum_hamil') ? Number(getValues('berat_badan_sebelum_hamil')) : undefined,
+        tinggi_badan: getValues('tinggi_badan') ? Number(getValues('tinggi_badan')) : undefined,
+        lila_baseline: getValues('lila_baseline') ? Number(getValues('lila_baseline')) : undefined,
+        kepemilikan_buku_kia: getValues('kepemilikan_buku_kia') === '' || getValues('kepemilikan_buku_kia') == null ? undefined : Number(getValues('kepemilikan_buku_kia')),
+      });
       toast.success('Data pasien berhasil diaktifkan dan dipindahkan ke Posyandu Anda.');
       setShowRestoreModal(false);
       setPendingRestoreData(null);
@@ -567,6 +607,22 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
           </div>
         </DialogContent>
       </Dialog>
+
+      <DialogKemungkinanDobel
+        open={!!kandidatDobel}
+        kandidat={kandidatDobel?.kandidat}
+        jenis='ibu_hamil'
+        isSubmitting={isSubmitting}
+        onBatal={() => setKandidatDobel(null)}
+        onLanjutkan={() => { const data = kandidatDobel.payload; setKandidatDobel(null); onSubmit(data, true); }}
+        onBukaDataLama={(idLama) => {
+          setKandidatDobel(null);
+          if (onBukaDataLama) {
+            onBukaDataLama(idLama);
+            toast.info('Perbarui NIK pada data lama ini lalu simpan, agar riwayatnya tetap utuh.', { duration: 8000 });
+          }
+        }}
+      />
     </Dialog>
   );
 };

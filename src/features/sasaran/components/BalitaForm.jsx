@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { toast } from 'sonner';
 import { Save, Loader2 } from 'lucide-react';
 import api from '@/lib/axios';
+import DialogKemungkinanDobel from './DialogKemungkinanDobel';
 import { useAuth } from '@/hooks/useAuth';
 import { usePosyandu } from '@/hooks/useMasterData';
 
@@ -43,7 +44,7 @@ const balitaSchema = z.object({
   nagari_id: z.coerce.number().nullish(),
 });
 
-const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false }) => {
+const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false, onBukaDataLama }) => {
   const { user } = useAuth();
   const { data: posyandus = [] } = usePosyandu();
 
@@ -57,6 +58,8 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
   // State for Restore Mutasi
   const [showRestoreModal, setShowRestoreModal] = useState(false);
   const [pendingRestoreData, setPendingRestoreData] = useState(null);
+  // Kemungkinan data dobel (identitas sama, NIK berbeda) sebelum pendaftaran baru.
+  const [kandidatDobel, setKandidatDobel] = useState(null); // { kandidat, payload }
 
   const {
     register,
@@ -120,7 +123,10 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
           const response = await api.get(`/sasaran/check-nik/${watchNik}`);
           const data = response.data?.data;
           
-          if (data?.is_exists) {
+          if (data?.is_exists && data.tipe_sasaran !== 'balita') {
+            // NIK milik sasaran jenis lain (mis. NIK ibu diketik di kolom NIK anak): bukan alur mutasi.
+            toast.warning(`NIK ini tercatat sebagai NIK ibu hamil (${data.nama}). Pastikan NIK yang diisi benar.`);
+          } else if (data?.is_exists) {
             if (data.status === 'soft_deleted') {
               setPendingRestoreData({
                 nik: watchNik,
@@ -151,7 +157,18 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
     }
   }, [watchNik, id, getValues]);
 
-  const onSubmit = async (data) => {
+  // Gagal mengecek (jaringan) tidak menahan pendaftaran.
+  const cariKandidatDobel = async (payload) => {
+    try {
+      const res = await api.get('/sasaran/check-duplikat', { params: { tipe: 'balita', nik: payload.nik, tgl_lahir: payload.tgl_lahir, nik_ortu: payload.nik_ortu } });
+      return res.data?.data ?? [];
+    } catch (err) {
+      console.error('Gagal mengecek data dobel:', err);
+      return [];
+    }
+  };
+
+  const onSubmit = async (data, lewatiCekDobel = false) => {
     setIsSubmitting(true);
     try {
       // Cari nagari_id berdasarkan posyandu yang dipilih agar selalu sinkron
@@ -173,6 +190,14 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
         await api.put(`/sasaran/balita/${id}`, payload);
         toast.success('Data balita berhasil diperbarui.');
       } else {
+        // handleSubmit mengirim event sebagai argumen kedua: lewati hanya bila tepat `true`.
+        if (lewatiCekDobel !== true) {
+          const kandidat = await cariKandidatDobel(payload);
+          if (kandidat.length > 0) {
+            setKandidatDobel({ kandidat, payload: data });
+            return;
+          }
+        }
         await api.post('/sasaran/balita', payload);
         toast.success('Data balita berhasil didaftarkan.');
       }
@@ -206,7 +231,13 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
     if (!pendingRestoreData) return;
     setIsSubmitting(true);
     try {
-      await api.post('/sasaran/balita/restore-mutasi', pendingRestoreData);
+      // Isian form yang sudah diketik ikut disimpan (dulu dibuang diam-diam).
+      await api.post('/sasaran/balita/restore-mutasi', {
+        ...pendingRestoreData,
+        posyandu_id: getValues('posyandu_id') || pendingRestoreData.posyandu_id,
+        alamat_lengkap: getValues('alamat_lengkap') || undefined,
+        hp_ortu: getValues('hp_ortu') || undefined,
+      });
       toast.success('Data pasien berhasil diaktifkan dan dipindahkan ke Posyandu Anda.');
       setShowRestoreModal(false);
       setPendingRestoreData(null);
@@ -614,6 +645,22 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false })
           </div>
         </DialogContent>
       </Dialog>
+
+      <DialogKemungkinanDobel
+        open={!!kandidatDobel}
+        kandidat={kandidatDobel?.kandidat}
+        jenis='balita'
+        isSubmitting={isSubmitting}
+        onBatal={() => setKandidatDobel(null)}
+        onLanjutkan={() => { const data = kandidatDobel.payload; setKandidatDobel(null); onSubmit(data, true); }}
+        onBukaDataLama={(idLama) => {
+          setKandidatDobel(null);
+          if (onBukaDataLama) {
+            onBukaDataLama(idLama);
+            toast.info('Perbarui NIK pada data lama ini lalu simpan, agar riwayatnya tetap utuh.', { duration: 8000 });
+          }
+        }}
+      />
     </Dialog>
   );
 };

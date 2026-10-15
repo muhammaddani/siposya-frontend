@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import PilihAlasanHapus from './PilihAlasanHapus';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 import BumilForm from './BumilForm';
@@ -119,7 +120,10 @@ const BumilList = () => {
     return <ArrowUpDown className="h-3 w-3 text-slate-300" />;
   };
 
+  const [alasanHapus, setAlasanHapus] = useState('');
+
   const handleDelete = (id, nama) => {
+    setAlasanHapus('');
     setDeleteItem({ id, nama });
   };
 
@@ -127,7 +131,7 @@ const BumilList = () => {
     if (!deleteItem) return;
     setIsDeleting(true);
     try {
-      await api.delete(`/sasaran/bumil/${deleteItem.id}`);
+      await api.delete(`/sasaran/bumil/${deleteItem.id}`, { data: { alasan_hapus: alasanHapus } });
       toast.success(`Data ${deleteItem.nama} berhasil dihapus.`);
       queryClient.invalidateQueries({ queryKey: ['sasaran', 'bumil'] });
       setDeleteItem(null);
@@ -457,6 +461,7 @@ const BumilList = () => {
 
       <BumilForm
         isOpen={isFormOpen}
+        onBukaDataLama={(idLama) => handleOpenForm(idLama)}
         onClose={() => setIsFormOpen(false)}
         onSuccess={handleFormSuccess}
         id={editingId}
@@ -472,6 +477,7 @@ const BumilList = () => {
             <AlertDialogDescription>
               Data ibu hamil <strong>{deleteItem?.nama}</strong> akan dinonaktifkan dan tidak tampil lagi di daftar. Riwayat pemeriksaannya tetap tersimpan, dan data dapat dipulihkan dengan mendaftarkan ulang NIK yang sama.
             </AlertDialogDescription>
+            <PilihAlasanHapus value={alasanHapus} onChange={setAlasanHapus} disabled={isDeleting} />
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
@@ -480,7 +486,7 @@ const BumilList = () => {
                 e.preventDefault();
                 confirmDelete();
               }} 
-              disabled={isDeleting}
+              disabled={isDeleting || !alasanHapus}
               className="bg-rose-600 hover:bg-rose-700 text-white"
             >
               {isDeleting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
