@@ -268,6 +268,18 @@ test.beforeAll(async ({ request }) => {
     data: { posyandu_id: posyanduId, force: true }
   });
 
+  // Langkah pelayanan lewat API (hanya prasyarat): evaluasi MPASI dicatat di Langkah 5 sesi,
+  // atau sesudah kunjungan rumah diukur.
+  const isiLangkah = async (kId: number, langkah: string, token: string, data?: object) => {
+    const r = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kId}/${langkah}`, {
+      headers: { Authorization: `Bearer ${token}` }, data
+    });
+    if (!r.ok()) {
+      throw new Error(`Gagal ${langkah} kunjungan ${kId}: ${await r.text()}`);
+    }
+  };
+  const ukurPrasyarat = { berat: 9.2, tinggi: 74, cara_ukur: 'terlentang' };
+
   for (const kId of kunjSweepingIds) {
     const swRes = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kId}/mulai-sweeping`, {
       headers: { Authorization: `Bearer ${kaderToken}` }
@@ -275,6 +287,7 @@ test.beforeAll(async ({ request }) => {
     if (!swRes.ok()) {
       throw new Error(`Gagal mulai sweeping ${kId}: ${await swRes.text()}`);
     }
+    await isiLangkah(kId, 'ukur', kaderToken, ukurPrasyarat);
   }
   geserTanggalSesi(jadwalPosyanduSweepingId, tanggalRelatif(-1));
 
@@ -300,6 +313,10 @@ test.beforeAll(async ({ request }) => {
     if (!ckRes.ok()) {
       throw new Error(`Gagal check-in balita ${bId}: ${await ckRes.text()}`);
     }
+    const kId = (await ckRes.json()).data.id;
+    await isiLangkah(kId, 'ukur', kaderToken, ukurPrasyarat);
+    await isiLangkah(kId, 'catat', kaderToken);
+    await isiLangkah(kId, 'tindakan', bidanToken, { imunisasi: false, checklist_perkembangan_lengkap: true, rujuk: false });
   }
 
 

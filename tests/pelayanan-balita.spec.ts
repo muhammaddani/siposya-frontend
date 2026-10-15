@@ -598,9 +598,10 @@ test.describe.serial('Modul 7: Pelayanan Kunjungan Balita (Siklus Lengkap & Swee
 
   test('M7-23 Langkah 5 Balita gagal jika kunjungan belum melewati Langkah 4', async ({ request }) => {
     const token = await getToken(request, kaderUsername);
+    // asi_eksklusif false: anak ini > 24 bulan, nilai "ya" ditolak aturan umur sebelum aturan urutan.
     const res = await request.put(`${API_HOST}/api/v1/kunjungan/balita/${kunjSweepingId}/edukasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { asi_eksklusif: true, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
+      data: { asi_eksklusif: false, mt_pangan_lokal: false, mbg: false, kelas_ibu_balita: false, edukasi: true }
     });
     expect(res.status()).toBe(422);
     const body = await res.json();
