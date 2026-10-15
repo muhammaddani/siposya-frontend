@@ -90,7 +90,7 @@ test.describe.serial('Pengujian TA (3 test case)', () => {
 
     // Prasyarat TC2: balita pindah posyandu (dihapus di asal, diaktifkan kader tujuan), lalu
     // Langkah 1-4 dilalui lewat API; hanya Langkah 5 yang diuji di UI.
-    await api(request, 'delete', `/sasaran/balita/${data.tc2.id}`, data.tc2.bidan_asal);
+    await api(request, 'delete', `/sasaran/balita/${data.tc2.id}`, data.tc2.bidan_asal, { alasan_hapus: 'pindah' });
     await api(request, 'post', '/sasaran/balita/restore-mutasi', data.kader, { nik: data.tc2.nik, posyandu_id: data.posyandu_id });
     const kunj = (await api(request, 'post', '/kunjungan/balita/check-in', data.kader, { id: data.tc2.id })).data;
     await api(request, 'put', `/kunjungan/balita/${kunj.id}/ukur`, data.kader, { berat: 9.1, tinggi: 74.0, cara_ukur: 'terlentang', lila: 14.5, lingkar_kepala: 45.0, pitting_edema: 4 });
