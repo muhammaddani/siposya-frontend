@@ -241,6 +241,13 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
             )}
           </div>
 
+          {isHistorical && !evaluasiHariIni && !isAlreadyEvaluated && (
+            // Dulu ceklis nonaktif tanpa penjelasan dan MPASI dilewati diam-diam saat disimpan.
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              Evaluasi MPASI hanya dapat dicatat pada hari kunjungan. Kunjungan ini tercatat pada tanggal lain, sehingga MPASI tidak ikut disimpan.
+            </p>
+          )}
+
           <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-100">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
               <MpasiCard name="evaluasi_asi" label="ASI (Air Susu Ibu)" icon={Droplets} disabled={isReadOnly || isAlreadyEvaluated || isHistorical} />

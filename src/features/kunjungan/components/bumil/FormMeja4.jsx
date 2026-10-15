@@ -55,7 +55,7 @@ const FormMeja4 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
               type="text" 
               placeholder="Contoh: 120/80" 
               disabled={isReadOnly} 
-              {...register('tekanan_darah', { required: "Wajib diisi" })} 
+              {...register('tekanan_darah', { required: "Wajib diisi", pattern: { value: /^\d{2,3}\/\d{2,3}$/, message: 'Format sistolik/diastolik, misal 120/80' } })} 
               className={errors.tekanan_darah ? 'border-red-500' : ''} 
             />
             {errors.tekanan_darah && <span className="text-xs font-medium text-red-500">{errors.tekanan_darah.message}</span>}
