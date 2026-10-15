@@ -80,9 +80,12 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
     });
     const created = await createRes.json();
     
-    await request.delete(`${API_HOST}/api/v1/sasaran/balita/${created.data.id}`, {
-      headers: { Authorization: `Bearer ${tokenBidan}` }
+    // Alasan hapus wajib (BE 46f211e); balita ini pindah posyandu.
+    const hapusRes = await request.delete(`${API_HOST}/api/v1/sasaran/balita/${created.data.id}`, {
+      headers: { Authorization: `Bearer ${tokenBidan}` },
+      data: { alasan_hapus: 'pindah' }
     });
+    expect(hapusRes.status()).toBe(200);
 
     const tokenKader = await getToken(request, 'kader_1_1');
     const cekRes = await request.get(`${API_HOST}/api/v1/sasaran/check-nik/${NIK_MUTASI}`, {
@@ -260,7 +263,8 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
     const targetHapusId = crBody.data.id;
 
     const res = await request.delete(`${API_HOST}/api/v1/sasaran/balita/${targetHapusId}`, {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
+      data: { alasan_hapus: 'lainnya' }
     });
     expect(res.status()).toBe(200);
   });

@@ -157,7 +157,8 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
     targetHapusId = buatData.data.id;
 
     const res = await request.delete(`${API_HOST}/api/v1/sasaran/bumil/${targetHapusId}`, {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
+      data: { alasan_hapus: 'lainnya' }
     });
     expect(res.status()).toBe(200);
   });
