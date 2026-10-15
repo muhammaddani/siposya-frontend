@@ -14,7 +14,7 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const umurBulan = calculateAgeInMonths(initialData?.balita?.tgl_lahir, initialData?.tgl_kunjungan);
 
   // Queries for MPASI
-  const { data: jadwalMpasiData } = useQuery({
+  const { data: jadwalMpasiData, isLoading: memuatJadwalMpasi } = useQuery({
     queryKey: ['jadwal-mpasi'],
     queryFn: async () => {
       const res = await api.get('/jadwal-mpasi');
@@ -22,7 +22,7 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
     }
   });
 
-  const { data: historiMpasiData } = useQuery({
+  const { data: historiMpasiData, isLoading: memuatHistoriMpasi } = useQuery({
     queryKey: ['histori-mpasi', initialData?.balita?.id],
     queryFn: async () => {
       const res = await api.get(`/monitoring-mpasi/balita/${initialData.balita.id}`);
@@ -46,6 +46,11 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
 
   // Sekali per triwulan kalender (bulan bebas), sama dengan StoreEvaluasiMpasiRequest.
   const isAlreadyEvaluated = historiMpasiData?.some(e => samaTriwulan(e.tanggal_monitoring, referenceDate)) && !evaluasiHariIni;
+
+  // Selama jadwal/riwayat MPASI belum termuat, status "sudah dievaluasi" dan ada-tidaknya jadwal
+  // belum diketahui: ceklis bisa terisi untuk anak yang sudah dievaluasi (ditolak BE setelah
+  // simpan), atau bagian MPASI belum tampil lalu terlewat. Ceklis & tombol simpan ditahan dulu.
+  const memuatDataMpasi = isUsiaMpasi && !isReadOnly && (memuatJadwalMpasi || memuatHistoriMpasi);
 
   // Deteksi mode edit masa lalu (Historical Edit)
   const isHistorical = initialData?.tgl_kunjungan && parseDate(initialData.tgl_kunjungan).toDateString() !== new Date().toDateString();
@@ -97,7 +102,7 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const MpasiCard = ({ name, label, icon: Icon, disabled }) => {
     // eslint-disable-next-line
     const watchVal = watch(name);
-    const isDisabled = disabled || isHistorical || isReadOnly;
+    const isDisabled = disabled || isHistorical || isReadOnly || memuatDataMpasi;
     return (
       <label className={`relative flex flex-col items-center justify-center p-3 sm:p-4 rounded-xl border-2 cursor-pointer transition-all ${watchVal ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:border-slate-300'
         } ${isDisabled ? 'opacity-60 cursor-not-allowed pointer-events-none grayscale-[30%]' : ''}`}>
@@ -250,7 +255,7 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
 
             <div className="mt-4 p-3 bg-white rounded-xl border border-slate-200">
               <label className="flex items-center space-x-2 cursor-pointer">
-                <input type="checkbox" disabled={isReadOnly || isAlreadyEvaluated || isHistorical} {...register('dapat_intervensi')} className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4" />
+                <input type="checkbox" disabled={isReadOnly || isAlreadyEvaluated || isHistorical || memuatDataMpasi} {...register('dapat_intervensi')} className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4" />
                 <span className="text-sm font-medium text-slate-700">Mendapat Intervensi Gizi (MT / Formula)</span>
               </label>
             </div>
@@ -261,9 +266,9 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
       )}
 
       {!isReadOnly && (
-        <Button type="submit" disabled={isSubmitting} className="w-full bg-purple-600 hover:bg-purple-700 text-white mt-4">
-          {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
-          Simpan Evaluasi & Edukasi
+        <Button type="submit" disabled={isSubmitting || memuatDataMpasi} className="w-full bg-purple-600 hover:bg-purple-700 text-white mt-4">
+          {isSubmitting || memuatDataMpasi ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
+          {memuatDataMpasi ? 'Memuat data MPASI...' : 'Simpan Evaluasi & Edukasi'}
         </Button>
       )}
     </form>

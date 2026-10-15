@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Save, Loader2 } from 'lucide-react';
 import api from '@/lib/axios';
+import { calculateAgeInMonths } from '@/lib/utils';
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,19 +11,8 @@ import { Button } from "@/components/ui/button";
 
 const FormMeja2 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const calculateUmurBulan = (tglLahir, tglKunjungan) => {
-    if (!tglLahir) return 0;
-    const birthDate = new Date(tglLahir);
-    const visitDate = tglKunjungan ? new Date(tglKunjungan) : new Date();
-    let months = (visitDate.getFullYear() - birthDate.getFullYear()) * 12;
-    months -= birthDate.getMonth();
-    months += visitDate.getMonth();
-    if (visitDate.getDate() < birthDate.getDate()) {
-      months--;
-    }
-    return months < 0 ? 0 : months;
-  };
-  const umurBulan = calculateUmurBulan(initialData?.balita?.tgl_lahir, initialData?.tgl_kunjungan);
+  // Umur bulan penuh pada tanggal kunjungan (sama dengan BE).
+  const umurBulan = calculateAgeInMonths(initialData?.balita?.tgl_lahir, initialData?.tgl_kunjungan);
 
   const { register, handleSubmit, setError, formState: { errors } } = useForm({
     defaultValues: {

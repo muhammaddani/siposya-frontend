@@ -39,7 +39,7 @@ const exportFormats = [
   {
     id: 'format-3',
     title: 'Format 3: Monitoring MPASI',
-    description: 'Data edukasi MPASI dan pemberian makanan tambahan balita.',
+    description: 'Data konsumsi MPASI per kelompok makanan dan intervensi gizi balita usia 6-23 bulan.',
     endpoint: '/export/eppgbm/format-3-balita-mpasi',
     color: 'border-orange-500',
     bg: 'bg-orange-50',
