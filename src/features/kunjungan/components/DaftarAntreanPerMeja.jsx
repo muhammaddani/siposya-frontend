@@ -161,8 +161,8 @@ const DaftarAntreanPerMeja = ({ status, summaryData, emptyMessage = 'Tidak ada a
 
               {/* Info pasien */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <h3 className="font-semibold text-slate-800 text-sm truncate group-hover:text-teal-700 transition-colors">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-0.5">
+                  <h3 className="font-semibold text-slate-800 text-sm break-words min-w-0 group-hover:text-teal-700 transition-colors">
                     {item._nama}
                   </h3>
                   {item._tipe === 'balita' && (

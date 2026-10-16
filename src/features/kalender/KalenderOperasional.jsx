@@ -209,14 +209,14 @@ const KalenderOperasional = () => {
         ) : (
           <div className="p-4 md:p-6">
             <div className={`flex flex-col sm:flex-row ${showPosyanduFilter ? 'items-start' : 'items-end'} sm:items-center ${showPosyanduFilter ? 'justify-between' : 'justify-end'} mb-6 gap-4 w-full`}>
-              <div className={`flex items-center ${showPosyanduFilter ? 'justify-between' : 'justify-end'} w-full sm:w-auto gap-2`}>
+              <div className={`flex flex-wrap items-center ${showPosyanduFilter ? 'justify-between' : 'justify-end'} w-full sm:w-auto gap-2`}>
                 <div className={`flex items-center ${showPosyanduFilter ? 'justify-start' : 'justify-end'} gap-1 sm:gap-2 w-full sm:w-auto`}>
                   <Button variant="outline" size="icon" onClick={prevMonth} className="h-8 w-8 shrink-0">
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
   
                   <div className="flex items-center justify-center">
-                    <div className="w-[110px] md:w-[140px] flex justify-start">
+                    <div className="min-w-[110px] md:min-w-[140px] flex justify-start">
                       <Select value={String(getMonth(currentDate))} onValueChange={handleMonthChange}>
                         <SelectTrigger className="w-auto text-base md:text-lg font-bold border-none shadow-none focus:ring-0 px-1 md:px-2 h-auto hover:bg-slate-50 transition-colors">
                           <SelectValue>
@@ -234,7 +234,7 @@ const KalenderOperasional = () => {
                       </Select>
                     </div>
   
-                    <div className="w-[65px] md:w-[80px] flex justify-start">
+                    <div className="min-w-[76px] md:min-w-[92px] flex justify-start">
                       <Select value={String(getYear(currentDate))} onValueChange={handleYearChange}>
                         <SelectTrigger className="w-auto text-base md:text-lg font-bold border-none shadow-none focus:ring-0 px-1 md:px-2 h-auto hover:bg-slate-50 transition-colors">
                           <SelectValue>

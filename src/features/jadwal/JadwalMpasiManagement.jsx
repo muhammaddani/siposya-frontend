@@ -286,16 +286,16 @@ const JadwalMpasiManagement = () => {
             </div>
         ) : (
             <div className="p-4 md:p-6">
-                <div className="flex flex-row items-center justify-between mb-6 gap-2 sm:gap-4 w-full">
+                <div className="flex flex-row flex-wrap items-center justify-between mb-6 gap-2 sm:gap-4 w-full">
                     <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                         <Button variant="outline" size="icon" onClick={prevMonth} className="h-8 w-8 shrink-0">
                             <ChevronLeft className="h-4 w-4" />
                         </Button>
                         
                         <div className="flex items-center justify-center">
-                            <div className="w-[120px] md:w-[140px] flex justify-start">
+                            <div className="min-w-[104px] md:min-w-[140px] flex justify-start">
                                 <Select value={String(getMonth(currentDate))} onValueChange={handleMonthChange}>
-                                    <SelectTrigger className="w-auto text-lg font-bold border-none shadow-none focus:ring-0 px-1 md:px-2 h-auto hover:bg-slate-50 transition-colors">
+                                    <SelectTrigger className="w-auto text-base md:text-lg font-bold border-none shadow-none focus:ring-0 px-1 md:px-2 h-auto hover:bg-slate-50 transition-colors">
                                         <SelectValue>
                                             {(val) => {
                                                 const month = monthList.find(m => String(m.value) === val);
@@ -311,9 +311,9 @@ const JadwalMpasiManagement = () => {
                                 </Select>
                             </div>
                             
-                            <div className="w-[70px] md:w-[80px] flex justify-start">
+                            <div className="min-w-[72px] md:min-w-[92px] flex justify-start">
                                 <Select value={String(getYear(currentDate))} onValueChange={handleYearChange}>
-                                    <SelectTrigger className="w-auto text-lg font-bold border-none shadow-none focus:ring-0 px-1 md:px-2 h-auto hover:bg-slate-50 transition-colors">
+                                    <SelectTrigger className="w-auto text-base md:text-lg font-bold border-none shadow-none focus:ring-0 px-1 md:px-2 h-auto hover:bg-slate-50 transition-colors">
                                         <SelectValue>
                                             {(val) => val || getYear(currentDate)}
                                         </SelectValue>

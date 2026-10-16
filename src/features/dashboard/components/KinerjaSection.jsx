@@ -107,14 +107,14 @@ const KinerjaSection = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-2">
+      <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-3 mb-2">
         <div className="flex justify-between items-center">
           <h3 className="text-lg font-semibold text-slate-800">Ringkasan Kinerja</h3>
           <Button variant="outline" size="sm" onClick={() => setShowFilter(!showFilter)} className="sm:hidden h-8 px-2">
             <Filter className="h-4 w-4" />
           </Button>
         </div>
-        <div className={`${showFilter ? 'flex' : 'hidden'} sm:flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto`}>
+        <div className={`${showFilter ? 'flex' : 'hidden'} sm:flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full xl:w-auto`}>
           {availablePosyandus.length > 0 && (
             <Select value={posyanduId} onValueChange={(val) => setPosyanduId(val)}>
               <SelectTrigger className="h-9 w-full sm:w-auto sm:min-w-[250px] sm:max-w-[350px] bg-white focus:ring-teal-500">

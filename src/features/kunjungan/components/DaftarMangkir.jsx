@@ -200,7 +200,7 @@ const DaftarMangkir = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Kolom Balita */}
         <Card className="border-slate-200 shadow-sm">
           <CardHeader className="bg-slate-50 border-b border-slate-100 py-3">
@@ -215,27 +215,27 @@ const DaftarMangkir = () => {
                 Tidak ada balita yang sesuai kriteria pencarian.
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="@container divide-y divide-slate-100">
                 {filteredBalita.map((b, index) => (
-                  <li key={b.nik} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                    <div className="min-w-0 pr-3 flex items-start gap-2">
+                  <li key={b.nik} className="p-4 flex flex-col gap-3 @sm:flex-row @sm:items-center @sm:justify-between hover:bg-slate-50 transition-colors">
+                    <div className="min-w-0 flex-1 @sm:pr-3 flex items-start gap-2">
                       <span className="bg-slate-100 text-slate-500 text-xs font-bold px-1.5 py-0.5 rounded shrink-0 mt-0.5">
                         #{index + 1}
                       </span>
-                      <div>
-                        <p className="font-semibold text-slate-900 text-sm truncate">{b.nama_anak}</p>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 text-sm break-words">{b.nama_anak}</p>
                         <NikDisplay nik={b.nik} className="mt-0.5 text-slate-500" />
-                        <p className="text-xs text-slate-500 mt-0.5 truncate">Usia: <span className="font-medium text-slate-700">{b.tgl_lahir ? calculateAgeInMonths(b.tgl_lahir) : '-'} bulan</span></p>
+                        <p className="text-xs text-slate-500 mt-0.5 break-words">Usia: <span className="font-medium text-slate-700">{b.tgl_lahir ? calculateAgeInMonths(b.tgl_lahir) : '-'} bulan</span></p>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-2 shrink-0 min-w-[110px] sm:min-w-[130px]">
+                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col @sm:shrink-0 @sm:min-w-[130px]">
                       {b.is_permanen ? (
-                        <>
+                        <div className="flex flex-col gap-1 flex-1 min-w-0">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" title={b.alasan_tidak_bisa_kunjungan_rumah || undefined} disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || b.bisa_kunjungan_rumah === false || isSubmitting === `balita-${b.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: b.kunjungan_id, tipe: 'balita', nama: b.nama_anak })}>
                           {isSubmitting === `balita-${b.kunjungan_id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <span className="text-xs">Kunjungan Rumah</span>}
                         </Button>
                         <InfoKunjunganRumah item={b} />
-                        </>
+                        </div>
                       ) : isSubmitting === `balita-${b.id}` ? (
                         <Button size="sm" className="bg-teal-600 hover:bg-teal-700 h-8 opacity-70 w-full" disabled>
                           <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /><span className="text-xs">Memproses...</span>
@@ -299,27 +299,27 @@ const DaftarMangkir = () => {
                 Tidak ada ibu hamil yang sesuai kriteria pencarian.
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="@container divide-y divide-slate-100">
                 {filteredBumil.map((b, index) => (
-                  <li key={b.nik} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                    <div className="min-w-0 pr-3 flex items-start gap-2">
+                  <li key={b.nik} className="p-4 flex flex-col gap-3 @sm:flex-row @sm:items-center @sm:justify-between hover:bg-slate-50 transition-colors">
+                    <div className="min-w-0 flex-1 @sm:pr-3 flex items-start gap-2">
                       <span className="bg-pink-50 text-pink-600 text-xs font-bold px-1.5 py-0.5 rounded shrink-0 mt-0.5">
                         #{index + 1}
                       </span>
-                      <div>
-                        <p className="font-semibold text-slate-900 text-sm truncate">{b.nama_ibu}</p>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 text-sm break-words">{b.nama_ibu}</p>
                         <NikDisplay nik={b.nik} className="mt-0.5 text-slate-500" />
-                        <p className="text-xs text-slate-500 mt-0.5 truncate">Usia Kandungan: <span className="font-medium text-slate-700">{formatUsiaKehamilan(b.kehamilan_aktif?.hpht || b.hpht_pendaftaran)}</span></p>
+                        <p className="text-xs text-slate-500 mt-0.5 break-words">Usia Kandungan: <span className="font-medium text-slate-700">{formatUsiaKehamilan(b.kehamilan_aktif?.hpht || b.hpht_pendaftaran)}</span></p>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-2 shrink-0 min-w-[110px] sm:min-w-[130px]">
+                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col @sm:shrink-0 @sm:min-w-[130px]">
                       {b.is_permanen ? (
-                        <>
+                        <div className="flex flex-col gap-1 flex-1 min-w-0">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" title={b.alasan_tidak_bisa_kunjungan_rumah || undefined} disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || b.bisa_kunjungan_rumah === false || isSubmitting === `bumil-${b.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: b.kunjungan_id, tipe: 'bumil', nama: b.nama_ibu })}>
                           {isSubmitting === `bumil-${b.kunjungan_id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <span className="text-xs">Kunjungan Rumah</span>}
                         </Button>
                         <InfoKunjunganRumah item={b} />
-                        </>
+                        </div>
                       ) : isSubmitting === `bumil-${b.id}` ? (
                         <Button size="sm" className="bg-pink-600 hover:bg-pink-700 h-8 opacity-70 w-full" disabled>
                           <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /><span className="text-xs">Memproses...</span>
@@ -383,27 +383,27 @@ const DaftarMangkir = () => {
                 Tidak ada ibu nifas yang sesuai kriteria pencarian.
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="@container divide-y divide-slate-100">
                 {filteredNifas.map((item, index) => (
-                  <li key={item.nik} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                    <div className="min-w-0 pr-3 flex items-start gap-2">
+                  <li key={item.nik} className="p-4 flex flex-col gap-3 @sm:flex-row @sm:items-center @sm:justify-between hover:bg-slate-50 transition-colors">
+                    <div className="min-w-0 flex-1 @sm:pr-3 flex items-start gap-2">
                       <span className="bg-purple-50 text-purple-600 text-xs font-bold px-1.5 py-0.5 rounded shrink-0 mt-0.5">
                         #{index + 1}
                       </span>
-                      <div>
-                        <p className="font-semibold text-slate-900 text-sm truncate">{item.nama_ibu}</p>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 text-sm break-words">{item.nama_ibu}</p>
                         <NikDisplay nik={item.nik} className="mt-0.5 text-slate-500" />
-                        <p className="text-xs text-slate-500 mt-0.5 truncate">Usia Nifas: <span className="font-medium text-slate-700">{item.kehamilans?.[0]?.tanggal_selesai ? `${calculateNifasAgeDays(item.kehamilans[0].tanggal_selesai)} Hari` : '-'}</span></p>
+                        <p className="text-xs text-slate-500 mt-0.5 break-words">Usia Nifas: <span className="font-medium text-slate-700">{item.kehamilans?.[0]?.tanggal_selesai ? `${calculateNifasAgeDays(item.kehamilans[0].tanggal_selesai)} Hari` : '-'}</span></p>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-2 shrink-0 min-w-[110px] sm:min-w-[130px]">
+                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col @sm:shrink-0 @sm:min-w-[130px]">
                       {item.is_permanen ? (
-                        <>
+                        <div className="flex flex-col gap-1 flex-1 min-w-0">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" title={item.alasan_tidak_bisa_kunjungan_rumah || undefined} disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || item.bisa_kunjungan_rumah === false || isSubmitting === `nifas-${item.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: item.kunjungan_id, tipe: 'nifas', nama: item.nama_ibu })}>
                           {isSubmitting === `nifas-${item.kunjungan_id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <span className="text-xs">Kunjungan Rumah</span>}
                         </Button>
                         <InfoKunjunganRumah item={item} />
-                        </>
+                        </div>
                       ) : isSubmitting === `nifas-${item.id}` ? (
                         <Button size="sm" className="bg-purple-600 hover:bg-purple-700 h-8 opacity-70 w-full" disabled>
                           <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /><span className="text-xs">Memproses...</span>

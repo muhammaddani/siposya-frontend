@@ -79,18 +79,18 @@ const PopulasiSection = () => {
                 <p className="font-semibold text-sm text-slate-800 mb-1 md:mb-2 truncate" title={dataType === 'nagari' ? item.nama_nagari : item.nama_posyandu}>
                   {dataType === 'nagari' ? item.nama_nagari : item.nama_posyandu}
                 </p>
-                <div className="flex justify-between items-center text-xs gap-1">
-                  <div className="flex-1 flex items-center justify-center gap-1 bg-teal-50 text-teal-700 px-1.5 py-1 rounded-md">
+                <div className="flex flex-wrap justify-between items-center text-xs gap-1">
+                  <div className="flex-auto flex items-center justify-center gap-1 bg-teal-50 text-teal-700 px-1.5 py-1 rounded-md">
                     <Baby className="h-3 w-3" />
-                    <span className="font-medium truncate">{item.balitas_count} Balita</span>
+                    <span className="font-medium whitespace-nowrap">{item.balitas_count} Balita</span>
                   </div>
-                  <div className="flex-1 flex items-center justify-center gap-1 bg-pink-50 text-pink-700 px-1.5 py-1 rounded-md">
+                  <div className="flex-auto flex items-center justify-center gap-1 bg-pink-50 text-pink-700 px-1.5 py-1 rounded-md">
                     <PersonStanding className="h-3 w-3" />
-                    <span className="font-medium truncate">{item.ibu_hamils_count} Bumil</span>
+                    <span className="font-medium whitespace-nowrap">{item.ibu_hamils_count} Bumil</span>
                   </div>
-                  <div className="flex-1 flex items-center justify-center gap-1 bg-purple-50 text-purple-700 px-1.5 py-1 rounded-md">
+                  <div className="flex-auto flex items-center justify-center gap-1 bg-purple-50 text-purple-700 px-1.5 py-1 rounded-md">
                     <PersonStanding className="h-3 w-3" />
-                    <span className="font-medium truncate">{item.ibu_nifas_count || 0} Nifas</span>
+                    <span className="font-medium whitespace-nowrap">{item.ibu_nifas_count || 0} Nifas</span>
                   </div>
                 </div>
               </div>

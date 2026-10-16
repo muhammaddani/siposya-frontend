@@ -24,7 +24,7 @@ const MainLayout = () => {
     <div className="h-dvh bg-slate-50 flex overflow-hidden">
 
       {/* 💻 SIDEBAR DESKTOP (Hidden on Mobile) */}
-      <aside className="w-64 bg-white border-r border-slate-200/60 hidden md:flex flex-col shadow-[4px_0_24px_rgba(0,0,0,0.02)] shrink-0 z-20">
+      <aside className="w-64 bg-white border-r border-slate-200/60 hidden lg:flex flex-col shadow-[4px_0_24px_rgba(0,0,0,0.02)] shrink-0 z-20">
         <div className="h-20 flex items-center px-8 border-b border-slate-200 shrink-0">
           <span className="font-black text-3xl text-teal-700 tracking-[0.2em]">SIPOSYA</span>
         </div>
@@ -37,7 +37,7 @@ const MainLayout = () => {
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         
         {/* 📱 HEADER MOBILE (Hidden on Desktop) */}
-        <header className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200/60 flex items-center justify-between px-4 md:hidden shrink-0 shadow-sm z-30 sticky top-0">
+        <header className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200/60 flex items-center justify-between px-4 lg:hidden shrink-0 shadow-sm z-30 sticky top-0">
           <span className="font-black text-2xl text-teal-700 tracking-[0.15em]">SIPOSYA</span>
           
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>

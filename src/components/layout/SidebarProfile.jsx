@@ -34,7 +34,7 @@ const SidebarProfile = ({ onClose }) => {
             </div>
             <div className="flex-1 min-w-0" title={user?.nama_lengkap}>
               <p className="text-sm font-semibold text-slate-900 truncate">{user?.nama_lengkap}</p>
-              <p className="text-xs text-slate-500 capitalize">{user?.role}</p>
+              <p className="text-xs text-slate-500 capitalize truncate">{user?.role}</p>
             </div>
             <ChevronUp className="w-5 h-5 text-slate-400 shrink-0" />
           </div>
