@@ -325,11 +325,11 @@ const MpasiPage = () => {
             ) : (
               data.map((item, index) => (
                 <div key={item.nik} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="bg-slate-100 text-slate-500 text-xs font-semibold px-2 py-0.5 rounded-md shrink-0">
+                  <div className="flex items-start gap-2">
+                    <span className="bg-slate-100 text-slate-500 text-xs font-semibold px-2 py-0.5 rounded-md shrink-0 mt-0.5">
                       #{(pagination.current - 1) * 15 + index + 1}
                     </span>
-                    <h3 className="font-bold text-slate-900 truncate text-base">{item.nama_anak}</h3>
+                    <h3 className="font-bold text-slate-900 break-words min-w-0 text-base">{item.nama_anak}</h3>
                   </div>
                   <div className="flex justify-between items-center text-xs">
                     <NikDisplay nik={item.nik} className="text-slate-500" />

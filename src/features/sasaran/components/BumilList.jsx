@@ -374,11 +374,11 @@ const BumilList = () => {
                   <div className="absolute top-0 left-0 w-1 h-full bg-pink-400"></div>
 
                   <div className="flex-1 min-w-0 pl-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="bg-slate-100 text-slate-500 text-xs font-semibold px-2 py-0.5 rounded-md shrink-0">
+                    <div className="flex items-start gap-2 mb-1">
+                      <span className="bg-slate-100 text-slate-500 text-xs font-semibold px-2 py-0.5 rounded-md shrink-0 mt-0.5">
                         #{(pagination.current - 1) * pagination.perPage + index + 1}
                       </span>
-                      <h3 className="font-bold text-slate-900 truncate text-base">{item.nama_ibu}</h3>
+                      <h3 className="font-bold text-slate-900 break-words min-w-0 text-base">{item.nama_ibu}</h3>
                     </div>
                     <NikDisplay nik={item.nik} className="mb-2" />
 
