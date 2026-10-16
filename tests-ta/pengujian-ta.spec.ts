@@ -17,7 +17,7 @@ import { API_HOST } from '../tests/helpers/e2e';
  */
 
 const OUT = process.env.TA_OUT ?? 'E:\\laragon\\www\\SIPOSYA-TA';
-const TEMPLATE_MPASI = process.env.TA_TEMPLATE_MPASI ?? 'E:\\Downloads\\Documents\\contoh_format_mpasi.xls';
+const TEMPLATE_MPASI = process.env.TA_TEMPLATE_MPASI ?? 'E:\\laragon\\www\\SIPOSYA-TA\\contoh_format_mpasi.xls';
 const BE_DIR = 'E:\\laragon\\www\\api-posyandu-ilp';
 const PHP_BIN = 'E:\\laragon\\bin\\php\\php-8.3.30-Win32-vs16-x64\\php.exe';
 const PASSWORD = 'password123'; // kata sandi akun uji dari SystemUserSeeder (DB e2e)

@@ -19,7 +19,7 @@ Hasilnya masuk ke `TA_OUT` (default `E:\laragon\www\SIPOSYA-TA`):
 - file ekspor `TC3-*.xlsx`;
 - `hasil.json` berisi prasyarat, pengamatan, waktu run, dan commit BE/FE.
 
-Template pembanding TC3 dibaca dari `TA_TEMPLATE_MPASI` (default `E:\Downloads\Documents\contoh_format_mpasi.xls`).
+Template pembanding TC3 dibaca dari `TA_TEMPLATE_MPASI` (default `E:\laragon\www\SIPOSYA-TA\contoh_format_mpasi.xls`).
 
 Prasyarat (`siapkan-data.php`, lewat tinker e2e):
 - memilih sesi mendatang ber-MPASI di triwulan berjalan, lalu menggeser tanggalnya ke hari ini;
