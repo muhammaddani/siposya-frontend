@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalRelatif } from './helpers/e2e';
+import { API_HOST, tanggalRelatif, geserTanggalSesi } from './helpers/e2e';
 
 /**
  * Nakes tidak terikat ke posyandu, hanya ke jadwal. Skenario: nakes bertugas di Posyandu A
@@ -48,7 +48,9 @@ test.describe.serial('Penugasan Nakes lewat jadwal (UI)', () => {
 
     const kiToken = await getToken(request, 'koord_imunisasi');
     const kpsToken = await getToken(request, 'kepala_puskesmas');
-    for (const [posyanduId, tanggal] of [[posA, tanggalA], [posB, tanggalB]] as const) {
+    // Jadwal B dibuat untuk besok (API menolak tanggal lampau; dulu 'hari ini - 10' gagal setiap
+    // tanggal 16 ke atas), lalu digeser ke tanggal B setelah disetujui.
+    for (const [posyanduId, tanggal, geserKe] of [[posA, tanggalA, null], [posB, tanggalRelatif(1), tanggalB]] as const) {
       const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
         headers: auth(kiToken), data: { posyandu_id: posyanduId, tanggal_sesi: tanggal, petugas: [nakesId] },
       });
@@ -57,6 +59,7 @@ test.describe.serial('Penugasan Nakes lewat jadwal (UI)', () => {
       await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalId}/approve`, {
         headers: auth(kpsToken), data: { status_acc: 'disetujui' },
       });
+      if (geserKe) geserTanggalSesi(jadwalId, geserKe);
     }
   });
 
