@@ -80,7 +80,7 @@ const userSchema = z.object({
 });
 
 const ROLE_DISPLAY = {
-  admin: 'Admin IT',
+  admin: 'Admin Sistem',
   kepala_puskesmas: 'Kepala Puskesmas',
   koordinator_imunisasi: 'Koordinator Imunisasi',
   koordinator_gizi: 'Koordinator Gizi',
@@ -290,7 +290,7 @@ const UserManagement = () => {
                   </SelectTrigger>
                   <SelectContent alignItemWithTrigger={false} align="start">
                     <SelectItem value="all">Semua Peran</SelectItem>
-                    <SelectItem value="admin">Admin IT</SelectItem>
+                    <SelectItem value="admin">Admin Sistem</SelectItem>
                     <SelectItem value="kepala_puskesmas">Kepala Puskesmas</SelectItem>
                     <SelectItem value="koordinator_imunisasi">Koordinator Imunisasi</SelectItem>
                     <SelectItem value="koordinator_gizi">Koordinator Gizi</SelectItem>

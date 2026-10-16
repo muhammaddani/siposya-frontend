@@ -102,11 +102,11 @@ const ResumeKunjunganNifasDialog = ({ isOpen, onClose, kunjungan }) => {
                   </h3>
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-600">Berat Badan (KG)</span>
+                      <span className="text-slate-600">Berat Badan (kg)</span>
                       <span className="font-medium">{detailKunjungan.berat_badan ? `${detailKunjungan.berat_badan} kg` : '-'}</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-600">LiLA (CM)</span>
+                      <span className="text-slate-600">LiLA (cm)</span>
                       <span className="font-medium">{detailKunjungan.lila ? `${detailKunjungan.lila} cm` : '-'}</span>
                     </div>
                     <div className="flex justify-between pb-2">

@@ -67,6 +67,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { MultiSelect } from "@/components/ui/multi-select";
+import DialogAlasanTolak from '@/components/DialogAlasanTolak';
 
 const jadwalSchema = z.object({
   posyandu_id: z.union([
@@ -268,6 +269,11 @@ const JadwalManagement = () => {
     }
   };
 
+  // Penolakan dari kartu jadwal memakai dialog yang sama dengan Pusat Persetujuan (dulu prompt()).
+  const [tolakId, setTolakId] = useState(null);
+  const [alasanTolak, setAlasanTolak] = useState('');
+  const [menolak, setMenolak] = useState(false);
+
   const handleApprove = async (id, status, alasan = null) => {
     try {
       await api.patch(`/jadwal-posyandu/${id}/approve`, { status_acc: status, alasan_penolakan: alasan });
@@ -276,7 +282,9 @@ const JadwalManagement = () => {
       queryClient.invalidateQueries({ queryKey: ['jadwal-mpasi'] }); // BE ikut mengubah jadwal MPASI anaknya
     } catch (error) {
       toast.error(error.response?.data?.message || 'Gagal memproses persetujuan');
+      return false;
     }
+    return true;
   };
 
   // Calendar Helpers
@@ -623,11 +631,8 @@ const JadwalManagement = () => {
 
                         {user?.role === 'kepala_puskesmas' && schedule.status_acc === 'menunggu' && (
                             <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 border-dashed">
-                                <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50 h-8 px-6" onClick={() => {
-                                    const alasan = prompt("Masukkan alasan penolakan:");
-                                    if (alasan) handleApprove(schedule.id, 'ditolak', alasan);
-                                }}>Tolak</Button>
-                                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 px-6" onClick={() => handleApprove(schedule.id, 'disetujui')}>Setuju</Button>
+                                <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50 h-8 px-6" onClick={() => { setAlasanTolak(''); setTolakId(schedule.id); }}>Tolak</Button>
+                                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 px-6" onClick={() => handleApprove(schedule.id, 'disetujui')}>Setujui</Button>
                             </div>
                         )}
                     </div>
@@ -684,6 +689,19 @@ const JadwalManagement = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      <DialogAlasanTolak
+        open={tolakId !== null}
+        onOpenChange={(open) => { if (!open) setTolakId(null); }}
+        alasan={alasanTolak}
+        onAlasanChange={setAlasanTolak}
+        isSubmitting={menolak}
+        onKonfirmasi={async () => {
+          setMenolak(true);
+          const berhasil = await handleApprove(tolakId, 'ditolak', alasanTolak.trim());
+          setMenolak(false);
+          if (berhasil) setTolakId(null);
+        }}
+      />
     </div>
   );
 };

@@ -12,15 +12,7 @@ import { format, parseISO } from 'date-fns';
 import { id as localeID } from 'date-fns/locale';
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import DialogAlasanTolak from '@/components/DialogAlasanTolak';
 import {
   Popover,
   PopoverContent,
@@ -578,18 +570,17 @@ const PusatPersetujuan = () => {
                       <td className="px-4 py-3 text-center">
                         <div className="flex justify-center gap-1">
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            className="text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors h-8 px-2"
+                            className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 transition-colors h-8 px-3"
                             onClick={() => openRejectModal(item)}
                             title="Tolak Persetujuan"
                           >
                             <XCircle className="h-4 w-4 mr-1.5" /> Tolak
                           </Button>
                           <Button
-                            variant="ghost"
                             size="sm"
-                            className="text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors h-8 px-2"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white transition-colors h-8 px-3"
                             onClick={() => handleApprove(item)}
                             disabled={item.tanpa_petugas || submittingId === `${item.tipe}-${item.id}` || isSubmitting}
                             title={item.tanpa_petugas ? 'Belum ada petugas: jadwal tidak dapat disetujui, tetapi bisa ditolak.' : 'Setujui Persetujuan'}
@@ -599,7 +590,7 @@ const PusatPersetujuan = () => {
                             ) : (
                               <CheckCircle2 className="h-4 w-4 mr-1.5 shrink-0" />
                             )}
-                            Setuju
+                            Setujui
                           </Button>
                         </div>
                       </td>
@@ -639,38 +630,14 @@ const PusatPersetujuan = () => {
       </div>
 
       {/* Reject Modal */}
-      <Dialog open={rejectModalOpen} onOpenChange={setRejectModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Tolak Jadwal</DialogTitle>
-            <DialogDescription>
-              Silakan berikan alasan mengapa jadwal ini ditolak. Alasan akan terlihat oleh pengaju jadwal.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Alasan Penolakan <span className="text-red-500">*</span></Label>
-              <Input
-                value={alasanPenolakan}
-                onChange={(e) => setAlasanPenolakan(e.target.value)}
-                placeholder="Contoh: Tanggal bertabrakan dengan kegiatan desa..."
-                autoFocus
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setRejectModalOpen(false)}>Batal</Button>
-              <Button
-                variant="destructive"
-                onClick={handleReject}
-                disabled={isSubmitting || !alasanPenolakan.trim()}
-              >
-                {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                Konfirmasi Tolak
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DialogAlasanTolak
+        open={rejectModalOpen}
+        onOpenChange={setRejectModalOpen}
+        alasan={alasanPenolakan}
+        onAlasanChange={setAlasanPenolakan}
+        isSubmitting={isSubmitting}
+        onKonfirmasi={handleReject}
+      />
     </div>
   );
 };

@@ -178,7 +178,7 @@ const TutupKehamilanDialog = ({ isOpen, onClose, bumil }) => {
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose} disabled={isSubmitting}>
               Batal
             </Button>
-            <Button type="submit" variant="destructive" className="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white" disabled={isSubmitting}>
+            <Button type="submit" className="w-full sm:w-auto bg-teal-600 hover:bg-teal-700 text-white" disabled={isSubmitting}>
               {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
               Tutup Kehamilan
             </Button>
@@ -203,7 +203,7 @@ const TutupKehamilanDialog = ({ isOpen, onClose, bumil }) => {
                 e.preventDefault();
                 executeTutup();
               }}
-              className="bg-rose-600 hover:bg-rose-700 text-white"
+              className="bg-teal-600 hover:bg-teal-700 text-white"
             >
               Ya, Tutup Kehamilan
             </AlertDialogAction>

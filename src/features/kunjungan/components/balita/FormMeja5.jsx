@@ -273,7 +273,7 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
       )}
 
       {!isReadOnly && (
-        <Button type="submit" disabled={isSubmitting || memuatDataMpasi} className="w-full bg-purple-600 hover:bg-purple-700 text-white mt-4">
+        <Button type="submit" disabled={isSubmitting || memuatDataMpasi} className="w-full bg-teal-600 hover:bg-teal-700 text-white mt-4">
           {isSubmitting || memuatDataMpasi ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
           {memuatDataMpasi ? 'Memuat data MPASI...' : 'Simpan Evaluasi & Edukasi'}
         </Button>

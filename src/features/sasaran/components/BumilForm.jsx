@@ -446,7 +446,7 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="berat_badan_sebelum_hamil" className="text-slate-700 text-xs">BB (KG)</Label>
+                    <Label htmlFor="berat_badan_sebelum_hamil" className="text-slate-700 text-xs">BB (kg)</Label>
                     <Input
                       id="berat_badan_sebelum_hamil"
                       type="number"
@@ -457,7 +457,7 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
                     {errors.berat_badan_sebelum_hamil && <p className="text-xs text-red-500">{errors.berat_badan_sebelum_hamil.message}</p>}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="tinggi_badan" className="text-slate-700 text-xs">TB (CM)</Label>
+                    <Label htmlFor="tinggi_badan" className="text-slate-700 text-xs">TB (cm)</Label>
                     <Input
                       id="tinggi_badan"
                       type="number"
@@ -468,7 +468,7 @@ const BumilForm = ({ isOpen, onClose, onSuccess, id = null, isNewPregnancy = fal
                     {errors.tinggi_badan && <p className="text-xs text-red-500">{errors.tinggi_badan.message}</p>}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="lila_baseline" className="text-slate-700 text-xs">LiLA (CM)</Label>
+                    <Label htmlFor="lila_baseline" className="text-slate-700 text-xs">LiLA (cm)</Label>
                     <Input
                       id="lila_baseline"
                       type="number"

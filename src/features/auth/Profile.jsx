@@ -98,7 +98,7 @@ const Profile = () => {
       logout();
       navigate('/login');
     } catch {
-      toast.error('Gagal melakukan logout dari semua perangkat.');
+      toast.error('Gagal keluar dari semua perangkat.');
     }
   };
 
@@ -354,7 +354,7 @@ const Profile = () => {
               Keamanan Sesi
             </CardTitle>
             <CardDescription className="text-red-600/80">
-              Pilihan ini akan mengeluarkan (logout) akun Anda dari semua perangkat (komputer, tablet, HP) yang sedang terhubung saat ini.
+              Pilihan ini akan mengeluarkan akun Anda dari semua perangkat (komputer, tablet, HP) yang sedang terhubung saat ini.
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
@@ -369,7 +369,7 @@ const Profile = () => {
                       variant="destructive" 
                       className="w-full sm:w-auto shrink-0 shadow-sm"
                     >
-                      Logout Seluruh Perangkat
+                      Keluar dari Semua Perangkat
                     </Button>
                   }
                 />
@@ -377,13 +377,13 @@ const Profile = () => {
                   <AlertDialogHeader>
                     <AlertDialogTitle className="text-red-600">Konfirmasi Keamanan</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Apakah Anda yakin ingin mengeluarkan (logout) akun ini dari <strong>seluruh perangkat</strong> yang sedang terhubung? Anda akan diminta untuk login kembali setelah ini.
+                      Apakah Anda yakin ingin mengeluarkan akun ini dari <strong>seluruh perangkat</strong> yang sedang terhubung? Anda akan diminta untuk login kembali setelah ini.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Batal</AlertDialogCancel>
                     <AlertDialogAction onClick={handleLogoutAll} className="bg-red-600 hover:bg-red-700 text-white">
-                      Ya, Logout Semua
+                      Ya, Keluar dari Semua Perangkat
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>

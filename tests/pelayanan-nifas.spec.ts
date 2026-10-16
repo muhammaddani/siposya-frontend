@@ -205,7 +205,7 @@ test.describe.serial('Modul 9: Pelayanan Kunjungan Nifas (Siklus Lengkap & Sweep
     expect(res.status()).toBe(201);
     const body = await res.json();
     expect(body.success).toBe(true);
-    expect(body.message).toContain('Check-in Ibu Nifas berhasil');
+    expect(body.message).toContain('Kehadiran ibu nifas berhasil dicatat');
     expect(body.data.status_pelayanan).toBe('antri_meja_2');
     expect(body.data.jenis_kunjungan).toBe('posyandu');
     kunjNormalId = body.data.id;
@@ -246,7 +246,7 @@ test.describe.serial('Modul 9: Pelayanan Kunjungan Nifas (Siklus Lengkap & Sweep
     });
     expect(res.status()).toBe(422);
     const body = await res.json();
-    expect(body.message).toContain('sudah melakukan check-in hari ini');
+    expect(body.message).toContain('sudah tercatat hadir di sesi ini');
   });
 
   test('M9-06 Kader gagal check-in Nifas dari Posyandu lain (Tenant scoping)', async ({ request }) => {

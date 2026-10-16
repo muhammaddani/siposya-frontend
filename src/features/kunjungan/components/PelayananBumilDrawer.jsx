@@ -161,26 +161,26 @@ const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
             <TabsList className="flex w-full h-auto min-h-[56px] gap-1 p-1 bg-slate-100/80 rounded-xl">
               <TabsTrigger value="meja2" className="flex flex-col flex-1 text-xs py-2 h-full rounded-lg data-[state=active]:text-yellow-700 data-[state=active]:bg-yellow-50">
                 <Scale className="h-4 w-4 mb-0.5" />
-                <span>Ukur</span>
+                <span>Pengukuran</span>
               </TabsTrigger>
               <TabsTrigger value="meja3" className="flex flex-col flex-1 text-xs py-2 h-full rounded-lg data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50">
                 <PenTool className="h-4 w-4 mb-0.5" />
-                <span>Catat</span>
+                <span>Pencatatan</span>
               </TabsTrigger>
               <TabsTrigger value="meja4" className="flex flex-col flex-1 text-xs py-2 h-full rounded-lg data-[state=active]:text-red-700 data-[state=active]:bg-red-50">
                 <Syringe className="h-4 w-4 mb-0.5" />
-                <span>Medis</span>
+                <span>Pelayanan</span>
               </TabsTrigger>
               <TabsTrigger value="meja5" className="flex flex-col flex-1 text-xs py-2 h-full rounded-lg data-[state=active]:text-purple-700 data-[state=active]:bg-purple-50">
                 <MessageSquareHeart className="h-4 w-4 mb-0.5" />
-                <span>Edukasi</span>
+                <span>Penyuluhan</span>
               </TabsTrigger>
             </TabsList>
 
             <div className="bg-white border border-slate-200 shadow-sm rounded-xl p-4 mt-2">
               <TabsContent value="meja2" className="m-0 focus:outline-none">
                 <div className="flex justify-between items-center border-b pb-2 mb-2">
-                  <h3 className="font-semibold text-yellow-800">Langkah 2: Pengukuran</h3>
+                  <h3 className="font-semibold text-yellow-800">Langkah 2: Penimbangan &amp; Pengukuran</h3>
                 </div>
                 <FormMeja2 
                   kunjunganId={kunjungan?.id} 
@@ -199,7 +199,7 @@ const PelayananBumilDrawer = ({ isOpen, onClose, kunjungan, onSuccess, isReadOnl
 
               <TabsContent value="meja4" className="m-0 focus:outline-none">
                 <div className="flex justify-between items-center border-b pb-2 mb-2">
-                  <h3 className="font-semibold text-red-800">Langkah 4: Pelayanan</h3>
+                  <h3 className="font-semibold text-red-800">Langkah 4: Pelayanan Kesehatan</h3>
                 </div>
                 <FormMeja4 kunjunganId={detailKunjungan.id} initialData={detailKunjungan} onSuccess={handleStepSuccess} isReadOnly={isReadOnly || (!isLockedForKader && !isSweeping && user?.role === 'kader')} userRole={user?.role} />
               </TabsContent>

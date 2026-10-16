@@ -248,7 +248,7 @@ const DaftarAntreanPerMeja = ({ status, summaryData, emptyMessage = 'Tidak ada a
               Batalkan Pendaftaran Kunjungan?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Apakah Anda yakin ingin membatalkan pendaftaran kunjungan untuk <strong>{itemToDelete?._nama}</strong>? Sasaran akan kembali ke daftar Belum Hadir dan dapat check-in ulang.
+              Apakah Anda yakin ingin membatalkan pendaftaran kunjungan untuk <strong>{itemToDelete?._nama}</strong>? Sasaran akan kembali ke daftar Belum Hadir dan dapat didaftarkan ulang.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

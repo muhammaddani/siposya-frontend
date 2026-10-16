@@ -507,7 +507,7 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false, o
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="berat_lahir" className="text-slate-700 text-xs sm:text-sm">Berat (KG)</Label>
+                  <Label htmlFor="berat_lahir" className="text-slate-700 text-xs sm:text-sm">Berat (kg)</Label>
                   <Input
                     id="berat_lahir"
                     type="number"
@@ -518,7 +518,7 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false, o
                   {errors.berat_lahir && <p className="text-xs text-red-500">{errors.berat_lahir.message}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="panjang_lahir" className="text-slate-700 text-xs sm:text-sm">Panjang (CM)</Label>
+                  <Label htmlFor="panjang_lahir" className="text-slate-700 text-xs sm:text-sm">Panjang (cm)</Label>
                   <Input
                     id="panjang_lahir"
                     type="number"
@@ -529,7 +529,7 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false, o
                   {errors.panjang_lahir && <p className="text-xs text-red-500">{errors.panjang_lahir.message}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="lingkar_kepala_lahir" className="text-slate-700 text-xs sm:text-sm">Lingkar (CM)</Label>
+                  <Label htmlFor="lingkar_kepala_lahir" className="text-slate-700 text-xs sm:text-sm">Lingkar (cm)</Label>
                   <Input
                     id="lingkar_kepala_lahir"
                     type="number"

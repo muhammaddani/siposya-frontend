@@ -128,12 +128,8 @@ const BalitaList = () => {
     if (today.getDate() < birthDate.getDate()) {
       months--;
     }
-    if (months < 0) return '0 Bulan';
-    const years = Math.floor(months / 12);
-    const remainingMonths = months % 12;
-    if (years === 0) return `${remainingMonths} Bulan`;
-    if (remainingMonths === 0) return `${years} Tahun`;
-    return `${years} Tahun ${remainingMonths} Bulan`;
+    // Usia dalam bulan, sama dengan antrean & panel pelayanan (aturan layanan memakai bulan).
+    return `${Math.max(months, 0)} bulan`;
   };
 
   const [alasanHapus, setAlasanHapus] = useState('');

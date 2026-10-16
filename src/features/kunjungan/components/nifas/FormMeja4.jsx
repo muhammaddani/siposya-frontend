@@ -69,7 +69,7 @@ const FormMeja4 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
       </div>
       
       {!isReadOnly && (
-        <Button type="submit" disabled={isSubmitting} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white mt-4">
+        <Button type="submit" disabled={isSubmitting} className="w-full bg-teal-600 hover:bg-teal-700 text-white mt-4">
           {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
           Simpan Tindakan Nakes
         </Button>

@@ -26,7 +26,7 @@ const FormMeja3 = ({ kunjunganId, onSuccess, isReadOnly }) => {
         Silakan pindahkan hasil pengukuran Langkah 2 ke dalam Buku KIA balita (KMS). Jika sudah selesai diplot, klik tombol di bawah untuk memanggil pasien ke Langkah 4.
       </div>
       {!isReadOnly && (
-        <Button onClick={onConfirm} disabled={isSubmitting} className="w-full bg-blue-600 hover:bg-blue-700">
+        <Button onClick={onConfirm} disabled={isSubmitting} className="w-full bg-teal-600 hover:bg-teal-700">
           {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
           Konfirmasi Selesai Catat KIA
         </Button>

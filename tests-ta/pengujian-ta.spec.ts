@@ -113,14 +113,14 @@ test.describe.serial('Pengujian TA (3 test case)', () => {
     const kader = await loginUi(browser, data.kader);
 
     // Langkah 1: check-in.
-    await bukaTab(kader, /Check-in/);
+    await bukaTab(kader, /Pendaftaran/);
     const kartu = kader.getByRole('listitem').filter({ hasText: data.tc1.nik });
     await kartu.getByRole('button', { name: 'Hadir' }).click();
-    await kader.getByRole('button', { name: 'Ya, Check-in' }).click();
+    await kader.getByRole('button', { name: 'Ya, Catat Hadir' }).click();
     await tungguToastHilang(kader);
 
     // Langkah 2: pengukuran.
-    await bukaTab(kader, /Ukur/);
+    await bukaTab(kader, /Pengukuran/);
     let drawer = await bukaKartu(kader, nama);
     await drawer.locator('input[name="berat"]').fill('8.4');
     await drawer.locator('input[name="tinggi"]').fill('70.5');
@@ -133,21 +133,21 @@ test.describe.serial('Pengujian TA (3 test case)', () => {
     await tungguToastHilang(kader);
 
     // Langkah 3: pencatatan KIA.
-    await bukaTab(kader, /Catat/);
+    await bukaTab(kader, /Pencatatan/);
     drawer = await bukaKartu(kader, nama);
     await drawer.getByRole('button', { name: 'Konfirmasi Selesai Catat KIA' }).click();
     await expect(drawer).toBeHidden();
 
     // Langkah 4: tindakan oleh bidan (kader tidak berwenang di sesi live).
     const bidan = await loginUi(browser, data.bidan);
-    await bukaTab(bidan, /Medis/);
+    await bukaTab(bidan, /Pelayanan/);
     drawer = await bukaKartu(bidan, nama);
     await drawer.locator('input[name="checklist_perkembangan_lengkap"]').check();
     await drawer.getByRole('button', { name: 'Simpan Tindakan' }).click();
     await expect(drawer).toBeHidden();
 
     // Langkah 5: edukasi + monitoring MPASI (jadwal MPASI sesi ini disetujui).
-    await bukaTab(kader, /Edukasi/);
+    await bukaTab(kader, /Penyuluhan/);
     drawer = await bukaKartu(kader, nama);
     await drawer.locator('input[name="edukasi"]').check();
     for (const item of ['evaluasi_asi', 'mpasi_sereal', 'mpasi_susu', 'mpasi_daging_unggas', 'mpasi_telur', 'mpasi_buah_sayur_vita']) {
@@ -175,7 +175,7 @@ test.describe.serial('Pengujian TA (3 test case)', () => {
 
   test('TC2 Balita yang sudah dievaluasi MPASI triwulan ini tidak dievaluasi lagi', async ({ browser }) => {
     const kader = await loginUi(browser, data.kader);
-    await bukaTab(kader, /Edukasi/);
+    await bukaTab(kader, /Penyuluhan/);
     const drawer = await bukaKartu(kader, data.tc2.nama);
 
     // Riwayat MPASI dimuat terpisah setelah drawer terbuka.

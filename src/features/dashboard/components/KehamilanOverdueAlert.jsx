@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { AlertCircle, X, ExternalLink, ArrowRight } from 'lucide-react';
+import { AlertCircle, X, ArrowRight } from 'lucide-react';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import api from '@/lib/axios';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -109,7 +110,7 @@ export default function KehamilanOverdueAlert() {
                     </div>
                   </div>
                   
-                  <div className="flex flex-row sm:flex-col gap-2 w-full sm:w-auto">
+                  <div className="flex flex-row sm:flex-col-reverse gap-2 w-full sm:w-auto">
                     {bumil.no_telp && (
                       <Button 
                         size="sm" 
@@ -117,8 +118,8 @@ export default function KehamilanOverdueAlert() {
                         className="w-full justify-start text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border-emerald-200"
                         onClick={() => window.open(`https://wa.me/${formatWA(bumil.no_telp)}`, '_blank')}
                       >
-                        <ExternalLink className="w-3.5 h-3.5 mr-2" />
-                        Hubungi
+                        <WhatsAppIcon className="w-3.5 h-3.5 mr-2" />
+                        Hubungi WA
                       </Button>
                     )}
                     <Button 

@@ -105,15 +105,15 @@ const ResumeKunjunganBumilDialog = ({ isOpen, onClose, kunjungan }) => {
                   </h3>
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-600">Berat Badan (KG)</span>
+                      <span className="text-slate-600">Berat Badan (kg)</span>
                       <span className="font-medium">{detailKunjungan.berat ? `${detailKunjungan.berat} kg` : '-'}</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-600">Tinggi Badan (CM)</span>
+                      <span className="text-slate-600">Tinggi Badan (cm)</span>
                       <span className="font-medium">{(detailKunjungan.tinggi || detailKunjungan.ibu_hamil?.tinggi_badan || kunjungan?.ibu_hamil?.tinggi_badan) ? `${(detailKunjungan.tinggi || detailKunjungan.ibu_hamil?.tinggi_badan || kunjungan?.ibu_hamil?.tinggi_badan)} cm` : '-'}</span>
                     </div>
                     <div className="flex justify-between pb-2">
-                      <span className="text-slate-600">LiLA (CM)</span>
+                      <span className="text-slate-600">LiLA (cm)</span>
                       <span className="font-medium">{detailKunjungan.lila ? `${detailKunjungan.lila} cm` : '-'}</span>
                     </div>
                   </div>

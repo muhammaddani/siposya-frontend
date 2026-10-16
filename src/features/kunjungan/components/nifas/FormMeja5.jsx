@@ -66,7 +66,7 @@ const FormMeja5 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
       </div>
 
       {!isReadOnly && (
-        <Button type="submit" disabled={isSubmitting} className="w-full bg-purple-600 hover:bg-purple-700 text-white mt-4">
+        <Button type="submit" disabled={isSubmitting} className="w-full bg-teal-600 hover:bg-teal-700 text-white mt-4">
           {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
           Tutup Kunjungan (Selesai)
         </Button>

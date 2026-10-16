@@ -98,7 +98,7 @@ const FormMeja4 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
       </div>
 
       {!isReadOnly && (
-        <Button type="submit" disabled={isSubmitting} className="w-full bg-red-600 hover:bg-red-700 text-white">
+        <Button type="submit" disabled={isSubmitting} className="w-full bg-teal-600 hover:bg-teal-700 text-white">
           {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
           Simpan Tindakan
         </Button>

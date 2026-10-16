@@ -54,12 +54,12 @@ const FormMeja2 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
     <form onSubmit={handleSubmit(onSubmit, () => { toast.error("Mohon periksa kembali isian form Anda, terdapat data yang belum lengkap atau tidak valid.", { id: "validation-error" }); })} className="space-y-4 py-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="space-y-1.5">
-          <Label>Berat (KG)<span className="text-red-500">*</span></Label>
+          <Label>Berat (kg)<span className="text-red-500">*</span></Label>
           <Input type="number" step="0.1" disabled={isReadOnly} {...register('berat', { required: true })} className={errors.berat ? 'border-red-500' : ''} />
           {errors.berat && <span className="text-xs font-medium text-red-500">{errors.berat.message || "Wajib diisi"}</span>}
         </div>
         <div className="space-y-1.5">
-          <Label>Tinggi (CM)<span className="text-red-500">*</span></Label>
+          <Label>Tinggi (cm)<span className="text-red-500">*</span></Label>
           <Input type="number" step="0.1" disabled={isReadOnly} {...register('tinggi', { required: true })} className={errors.tinggi ? 'border-red-500' : ''} />
           {errors.tinggi && <span className="text-xs font-medium text-red-500">{errors.tinggi.message || "Wajib diisi"}</span>}
         </div>
@@ -73,7 +73,7 @@ const FormMeja2 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
           {errors.cara_ukur && <span className="text-xs font-medium text-red-500">{errors.cara_ukur.message}</span>}
         </div>
         <div className="space-y-1.5">
-          <Label>LiLA (CM)</Label>
+          <Label>LiLA (cm)</Label>
           <Input
             id="lila"
             type="number"
@@ -86,7 +86,7 @@ const FormMeja2 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
           {errors.lila && <span className="text-xs font-medium text-red-500">{errors.lila.message}</span>}
         </div>
         <div className="space-y-1.5">
-          <Label>Lingkar Kepala (CM)</Label>
+          <Label>Lingkar Kepala (cm)</Label>
           <Input type="number" step="0.1" disabled={isReadOnly} {...register('lingkar_kepala')} className={errors.lingkar_kepala ? 'border-red-500' : ''} />
           {errors.lingkar_kepala && <span className="text-xs font-medium text-red-500">{errors.lingkar_kepala.message}</span>}
         </div>

@@ -836,7 +836,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       }
     });
     expect(res.status()).toBe(422);
-    expect((await res.json()).message).toContain('belum check-in');
+    expect((await res.json()).message).toContain('belum tercatat hadir');
   });
 
   // M10-28 Tanggal monitoring mengikuti kunjungan; tidak boleh dipindah ke tanggal lain

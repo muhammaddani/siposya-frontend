@@ -45,7 +45,7 @@ const KunjunganLayout = () => {
     {
       value: 'meja1',
       label: 'Langkah 1',
-      sublabel: 'Check-in',
+      sublabel: 'Pendaftaran',
       icon: ClipboardCheck,
       color: 'data-[state=active]:text-emerald-700 data-[state=active]:bg-emerald-50',
       count: null, // Langkah 1 tidak punya antrean
@@ -53,7 +53,7 @@ const KunjunganLayout = () => {
     {
       value: 'meja2',
       label: 'Langkah 2',
-      sublabel: 'Ukur',
+      sublabel: 'Pengukuran',
       icon: Scale,
       color: 'data-[state=active]:text-yellow-700 data-[state=active]:bg-yellow-50',
       count: countByStatus('antri_meja_2'),
@@ -61,7 +61,7 @@ const KunjunganLayout = () => {
     {
       value: 'meja3',
       label: 'Langkah 3',
-      sublabel: 'Catat',
+      sublabel: 'Pencatatan',
       icon: PenTool,
       color: 'data-[state=active]:text-blue-700 data-[state=active]:bg-blue-50',
       count: countByStatus('antri_meja_3'),
@@ -69,7 +69,7 @@ const KunjunganLayout = () => {
     {
       value: 'meja4',
       label: 'Langkah 4',
-      sublabel: 'Medis',
+      sublabel: 'Pelayanan',
       icon: Syringe,
       color: 'data-[state=active]:text-red-700 data-[state=active]:bg-red-50',
       count: countByStatus('antri_meja_4'),
@@ -77,7 +77,7 @@ const KunjunganLayout = () => {
     {
       value: 'meja5',
       label: 'Langkah 5',
-      sublabel: 'Edukasi',
+      sublabel: 'Penyuluhan',
       icon: MessageSquareHeart,
       color: 'data-[state=active]:text-purple-700 data-[state=active]:bg-purple-50',
       count: countByStatus('antri_meja_5'),
@@ -123,7 +123,7 @@ const KunjunganLayout = () => {
                   <Icon className="h-4 w-4 mb-0.5" />
                   <span className="font-medium leading-tight">{tab.sublabel}</span>
                   {tab.count !== null && tab.count > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-xs font-bold rounded-full min-w-[22px] h-[22px] flex items-center justify-center px-1.5 shadow-sm">
+                    <span className="absolute -top-1.5 -right-1.5 bg-slate-600 text-white text-xs font-bold rounded-full min-w-[22px] h-[22px] flex items-center justify-center px-1.5 shadow-sm">
                       {tab.count}
                     </span>
                   )}
@@ -135,7 +135,7 @@ const KunjunganLayout = () => {
         </div>
 
         <div className="bg-slate-50/80 rounded-xl border border-slate-200 overflow-hidden">
-          {/* Langkah 1: Check-in */}
+          {/* Langkah 1: Pendaftaran */}
           <TabsContent value="meja1" className="m-0">
             <div className="p-4">
               <DaftarMangkir />

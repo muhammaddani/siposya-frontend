@@ -212,9 +212,9 @@ const MpasiPage = () => {
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} align="end">
                 <SelectItem value="all">Semua Usia</SelectItem>
-                <SelectItem value="6-23">6 - 23 Bulan</SelectItem>
-                <SelectItem value="12-23">12 - 23 Bulan</SelectItem>
-                <SelectItem value=">23">Di Atas 23 Bulan</SelectItem>
+                <SelectItem value="6-23">6–23 bulan</SelectItem>
+                <SelectItem value="12-23">12–23 bulan</SelectItem>
+                <SelectItem value=">23">Di atas 23 bulan</SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -146,11 +146,11 @@ const ResumeKunjunganBalitaDialog = ({ isOpen, onClose, kunjungan }) => {
                   </h3>
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-600">Berat (KG)</span>
+                      <span className="text-slate-600">Berat (kg)</span>
                       <span className="font-medium">{detailKunjungan.berat ? `${detailKunjungan.berat} kg` : '-'}</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-600">Tinggi (CM)</span>
+                      <span className="text-slate-600">Tinggi (cm)</span>
                       <span className="font-medium">{detailKunjungan.tinggi ? `${detailKunjungan.tinggi} cm` : '-'}</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-100 pb-2">
@@ -158,11 +158,11 @@ const ResumeKunjunganBalitaDialog = ({ isOpen, onClose, kunjungan }) => {
                       <span className="font-medium capitalize">{detailKunjungan.cara_ukur || '-'}</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-600">Lingkar Kepala (CM)</span>
+                      <span className="text-slate-600">Lingkar Kepala (cm)</span>
                       <span className="font-medium">{detailKunjungan.lingkar_kepala ? `${detailKunjungan.lingkar_kepala} cm` : '-'}</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-100 pb-2">
-                      <span className="text-slate-600">LiLA (CM)</span>
+                      <span className="text-slate-600">LiLA (cm)</span>
                       <span className="font-medium">{detailKunjungan.lila ? `${detailKunjungan.lila} cm` : '-'}</span>
                     </div>
                     <div className="flex justify-between pb-2">

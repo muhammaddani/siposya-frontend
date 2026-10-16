@@ -41,18 +41,18 @@ const FormMeja2 = ({ kunjunganId, initialData, onSuccess, isReadOnly }) => {
     <form onSubmit={handleSubmit(onSubmit, () => { toast.error("Mohon periksa kembali isian form Anda, terdapat data yang belum lengkap atau tidak valid.", { id: "validation-error" }); })} className="space-y-4 py-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label>Berat Badan (KG)<span className="text-red-500">*</span></Label>
+          <Label>Berat Badan (kg)<span className="text-red-500">*</span></Label>
           <Input type="number" step="0.1" disabled={isReadOnly} {...register('berat_badan', { required: true, min: 30, max: 150 })} className={errors.berat_badan ? 'border-red-500' : ''} />
           {errors.berat_badan && <span className="text-xs font-medium text-red-500">{errors.berat_badan.message || "Wajib diisi (30-150)"}</span>}
         </div>
         <div className="space-y-1.5">
-          <Label>LiLA (CM)<span className="text-red-500">*</span></Label>
+          <Label>LiLA (cm)<span className="text-red-500">*</span></Label>
           <Input type="number" step="0.1" disabled={isReadOnly} {...register('lila', { required: true, min: 15, max: 50 })} className={errors.lila ? 'border-red-500' : ''} />
           {errors.lila && <span className="text-xs font-medium text-red-500">{errors.lila.message || "Wajib diisi (15-50)"}</span>}
         </div>
       </div>
       {!isReadOnly && (
-        <Button type="submit" disabled={isSubmitting} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">
+        <Button type="submit" disabled={isSubmitting} className="w-full bg-teal-600 hover:bg-teal-700 text-white">
           {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
           Simpan Pengukuran
         </Button>
