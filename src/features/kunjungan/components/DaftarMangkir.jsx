@@ -228,7 +228,19 @@ const DaftarMangkir = () => {
                         <p className="text-xs text-slate-500 mt-0.5 break-words">Usia: <span className="font-medium text-slate-700">{b.tgl_lahir ? calculateAgeInMonths(b.tgl_lahir) : '-'} bulan</span></p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col @sm:shrink-0 @sm:min-w-[130px]">
+                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col-reverse @sm:shrink-0 @sm:min-w-[130px]">
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHubungiWa(b.nama_anak, b.hp_ortu, 'balita', b.is_permanen)}
+                        className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
+                        disabled={!b.hp_ortu}
+                        title="Hubungi via WhatsApp"
+                      >
+                        <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5" />
+                        <span className="text-xs">Hubungi WA</span>
+                      </Button>
                       {b.is_permanen ? (
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" title={b.alasan_tidak_bisa_kunjungan_rumah || undefined} disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || b.bisa_kunjungan_rumah === false || isSubmitting === `balita-${b.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: b.kunjungan_id, tipe: 'balita', nama: b.nama_anak })}>
@@ -265,18 +277,6 @@ const DaftarMangkir = () => {
                           </AlertDialogContent>
                         </AlertDialog>
                       )}
-
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleHubungiWa(b.nama_anak, b.hp_ortu, 'balita', b.is_permanen)}
-                        className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
-                        disabled={!b.hp_ortu}
-                        title="Hubungi via WhatsApp"
-                      >
-                        <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5" />
-                        <span className="text-xs">Hubungi WA</span>
-                      </Button>
                     </div>
                   </li>
                 ))}
@@ -312,7 +312,19 @@ const DaftarMangkir = () => {
                         <p className="text-xs text-slate-500 mt-0.5 break-words">Usia Kandungan: <span className="font-medium text-slate-700">{formatUsiaKehamilan(b.kehamilan_aktif?.hpht || b.hpht_pendaftaran)}</span></p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col @sm:shrink-0 @sm:min-w-[130px]">
+                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col-reverse @sm:shrink-0 @sm:min-w-[130px]">
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHubungiWa(b.nama_ibu, b.no_telp, 'bumil', b.is_permanen)}
+                        className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
+                        disabled={!b.no_telp}
+                        title="Hubungi via WhatsApp"
+                      >
+                        <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5" />
+                        <span className="text-xs">Hubungi WA</span>
+                      </Button>
                       {b.is_permanen ? (
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" title={b.alasan_tidak_bisa_kunjungan_rumah || undefined} disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || b.bisa_kunjungan_rumah === false || isSubmitting === `bumil-${b.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: b.kunjungan_id, tipe: 'bumil', nama: b.nama_ibu })}>
@@ -349,18 +361,6 @@ const DaftarMangkir = () => {
                           </AlertDialogContent>
                         </AlertDialog>
                       )}
-
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleHubungiWa(b.nama_ibu, b.no_telp, 'bumil', b.is_permanen)}
-                        className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
-                        disabled={!b.no_telp}
-                        title="Hubungi via WhatsApp"
-                      >
-                        <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5" />
-                        <span className="text-xs">Hubungi WA</span>
-                      </Button>
                     </div>
                   </li>
                 ))}
@@ -396,7 +396,19 @@ const DaftarMangkir = () => {
                         <p className="text-xs text-slate-500 mt-0.5 break-words">Usia Nifas: <span className="font-medium text-slate-700">{item.kehamilans?.[0]?.tanggal_selesai ? `${calculateNifasAgeDays(item.kehamilans[0].tanggal_selesai)} Hari` : '-'}</span></p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col @sm:shrink-0 @sm:min-w-[130px]">
+                    <div className="grid grid-cols-2 gap-2 @sm:flex @sm:flex-col-reverse @sm:shrink-0 @sm:min-w-[130px]">
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHubungiWa(item.nama_ibu, item.no_telp, 'nifas', item.is_permanen)}
+                        className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
+                        disabled={!item.no_telp}
+                        title="Hubungi via WhatsApp"
+                      >
+                        <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5" />
+                        <span className="text-xs">Hubungi WA</span>
+                      </Button>
                       {item.is_permanen ? (
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
                         <Button size="sm" className="bg-amber-600 hover:bg-amber-700 h-8 w-full" title={item.alasan_tidak_bisa_kunjungan_rumah || undefined} disabled={!['kader', 'bidan', 'nakes'].includes(user?.role) || item.bisa_kunjungan_rumah === false || isSubmitting === `nifas-${item.kunjungan_id}`} onClick={() => setKonfirmasiSweeping({ id: item.kunjungan_id, tipe: 'nifas', nama: item.nama_ibu })}>
@@ -433,18 +445,6 @@ const DaftarMangkir = () => {
                           </AlertDialogContent>
                         </AlertDialog>
                       )}
-
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleHubungiWa(item.nama_ibu, item.no_telp, 'nifas', item.is_permanen)}
-                        className="h-8 w-full flex items-center justify-center text-emerald-600 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm rounded-md"
-                        disabled={!item.no_telp}
-                        title="Hubungi via WhatsApp"
-                      >
-                        <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5" />
-                        <span className="text-xs">Hubungi WA</span>
-                      </Button>
                     </div>
                   </li>
                 ))}
