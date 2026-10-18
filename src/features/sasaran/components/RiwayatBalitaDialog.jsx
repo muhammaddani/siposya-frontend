@@ -160,7 +160,7 @@ const RiwayatBalitaDialog = ({ id, nama, isOpen, onClose }) => {
                   </div>
                 </TabsContent>
                 <TabsContent value="kms">
-                  <KmsChart data={data?.kunjungans} tglLahir={data?.tgl_lahir} />
+                  <KmsChart data={data?.kunjungans} tglLahir={data?.tgl_lahir} beratLahir={data?.berat_lahir} panjangLahir={data?.panjang_lahir} />
                 </TabsContent>
                 <TabsContent value="mpasi">
                   <MpasiTab id={id} />

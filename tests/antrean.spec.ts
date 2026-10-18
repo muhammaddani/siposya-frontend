@@ -123,7 +123,7 @@ test.beforeAll(async ({ request }) => {
     headers: { Authorization: `Bearer ${bidanToken}` },
     data: { 
       nik: `${nikBase}0001`, nama_anak: 'Balita Antrean A', tgl_lahir: tanggalRelatif(-1382), jenis_kelamin: 'L', 
-      anak_ke: 1, usia_hamil: 38, punya_buku_kia: 1, kia_bayi_kecil: 0, imd: 1, 
+      anak_ke: 1, usia_hamil: 38, berat_lahir: 3.1, punya_buku_kia: 1, kia_bayi_kecil: 0, imd: 1, 
       nama_ortu: 'Ibu A', nik_ortu: `${nikBase}0099`, alamat_lengkap: 'Alamat', nagari_id: 1, posyandu_id: posyanduId 
     }
   });

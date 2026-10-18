@@ -9,8 +9,9 @@ sesi lain yang memakai DB e2e.
 
 Langkah:
 
-1. Di `api-posyandu-ilp`: hapus berkas pilihan UAT hari ini bila ada (`storage/app/uat/pilihan-*.json`),
-   lalu seed ulang DB e2e: `php artisan migrate:fresh --seed --env=e2e --force`.
+1. Di `api-posyandu-ilp`: seed ulang DB e2e: `php artisan migrate:fresh --seed --env=e2e --force`.
+   Berkas pilihan UAT dipisah per database (`storage/app/uat/<nama DB>/`) dan dipilih ulang otomatis
+   bila tidak cocok dengan isi DB, jadi tidak perlu dihapus manual.
 2. Nyalakan BE e2e: `php artisan serve --env=e2e --host=127.0.0.1 --port=8001`.
 3. Di `web-posyandu-ilp`: `npx playwright test -c playwright.uat.config.ts` (sekitar 10 menit).
 

@@ -30,7 +30,11 @@ const balitaSchema = z.object({
   tgl_lahir: z.string().min(1, 'Tanggal lahir wajib diisi'),
   anak_ke: z.coerce.number().min(1, 'Anak ke- minimal 1'),
   usia_hamil: z.coerce.number().min(20, 'Usia hamil minimal 20 minggu').max(45, 'Usia hamil maksimal 45 minggu'),
-  berat_lahir: z.union([z.literal(''), z.coerce.number().min(0.5, 'Berat lahir tidak valid').max(10, 'Berat lahir tidak valid')]).nullish(),
+  // Wajib: berat lahir syarat impor Format Identitas e-PPGBM, sekaligus titik umur 0 di grafik pertumbuhan.
+  berat_lahir: z.preprocess(
+    (v) => (v === '' || v === null ? undefined : v),
+    z.coerce.number({ error: 'Berat lahir wajib diisi' }).min(0.5, 'Berat lahir tidak valid').max(10, 'Berat lahir tidak valid'),
+  ),
   panjang_lahir: z.union([z.literal(''), z.coerce.number().min(20, 'Panjang lahir tidak valid').max(80, 'Panjang lahir tidak valid')]).nullish(),
   lingkar_kepala_lahir: z.union([z.literal(''), z.coerce.number()]).nullish(),
   punya_buku_kia: z.boolean().default(false),
@@ -507,7 +511,7 @@ const BalitaForm = ({ isOpen, onClose, onSuccess, id = null, readOnly = false, o
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="berat_lahir" className="text-slate-700 text-xs sm:text-sm">Berat (kg)</Label>
+                  <Label htmlFor="berat_lahir" className="text-slate-700 text-xs sm:text-sm">Berat (kg)<span className="text-red-500">*</span></Label>
                   <Input
                     id="berat_lahir"
                     type="number"

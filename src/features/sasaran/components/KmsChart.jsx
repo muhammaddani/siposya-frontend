@@ -17,20 +17,23 @@ const HARI_PER_BULAN = 30.4375;
  * dan tidak menilai status gizi (z-score sengaja tidak dipakai di sistem ini).
  * @param {Array} data - Array data riwayat kunjungan balita
  * @param {string} tglLahir - Tanggal lahir balita (YYYY-MM-DD)
+ * @param {number|string} beratLahir - Berat lahir (kg), titik umur 0 grafik BB
+ * @param {number|string} panjangLahir - Panjang lahir (cm), titik umur 0 grafik TB
  */
-const KmsChart = ({ data, tglLahir }) => {
-  if (!data || data.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-64 text-slate-500 bg-slate-50 rounded-lg border border-slate-200 border-dashed">
-        Belum ada data kunjungan untuk menampilkan grafik.
-      </div>
-    );
-  }
-
+const KmsChart = ({ data, tglLahir, beratLahir, panjangLahir }) => {
   // Sumbu X = umur (bulan, desimal) agar jarak antartitik sebanding dengan waktu; dua kunjungan
   // di bulan yang sama tidak lagi bertumpuk pada label yang sama.
   const lahir = parseDate(tglLahir);
-  const chartData = [...data]
+  // Umur 0 = data kelahiran dari identitas balita, bukan hasil kunjungan.
+  const titikLahir = lahir && (parseFloat(beratLahir) || parseFloat(panjangLahir))
+    ? [{
+        umur: 0,
+        label: `Lahir · ${formatTanggalPendek(tglLahir)} ${lahir.getFullYear()}`,
+        berat: parseFloat(beratLahir) || null,
+        tinggi: parseFloat(panjangLahir) || null,
+      }]
+    : [];
+  const chartData = titikLahir.concat([...(data || [])]
     .filter(k => k.tgl_kunjungan && (k.berat || k.tinggi))
     .sort((a, b) => parseDate(a.tgl_kunjungan) - parseDate(b.tgl_kunjungan))
     .map(kunjungan => {
@@ -42,7 +45,7 @@ const KmsChart = ({ data, tglLahir }) => {
         tinggi: parseFloat(kunjungan.tinggi) || null,
       };
     })
-    .filter(d => d.umur !== null && d.umur >= 0);
+    .filter(d => d.umur !== null && d.umur >= 0));
 
   if (chartData.length === 0) {
     return (
@@ -75,7 +78,7 @@ const KmsChart = ({ data, tglLahir }) => {
       <div className="flex gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
         <Info className="w-4 h-4 shrink-0 text-slate-400 mt-0.5" />
         <span>
-          Grafik ini menampilkan hasil pengukuran menurut umur. Grafik ini <b>bukan KMS</b>: tidak memuat
+          Grafik ini menampilkan hasil pengukuran menurut umur; titik umur 0 adalah berat dan panjang lahir. Grafik ini <b>bukan KMS</b>: tidak memuat
           kurva standar WHO/Kemenkes dan tidak menilai status gizi. Gunakan KMS di Buku KIA untuk penilaian.
         </span>
       </div>

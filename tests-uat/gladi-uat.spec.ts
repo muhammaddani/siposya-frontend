@@ -358,6 +358,7 @@ test.describe('Gladi UAT di HP (35 test case)', () => {
       await d.locator('#tgl_lahir').fill(BL.tgl_lahir);
       await d.locator('#anak_ke').fill(String(BL.anak_ke));
       await d.locator('#usia_hamil').fill(String(BL.usia_hamil));
+      await d.locator('#berat_lahir').fill(String(BL.berat_lahir));
       await d.locator('#nama_ortu').fill(BL.nama_ortu);
       await d.locator('#nik_ortu').fill(BL.nik_ortu);
       await d.locator('#alamat_lengkap').fill(BL.alamat);

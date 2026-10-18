@@ -166,6 +166,7 @@ test.beforeAll(async ({ request }) => {
         jenis_kelamin: 'L',
         anak_ke: 1,
         usia_hamil: 38,
+        berat_lahir: 3.1,
         punya_buku_kia: 1,
         kia_bayi_kecil: 0,
         imd: 1,
