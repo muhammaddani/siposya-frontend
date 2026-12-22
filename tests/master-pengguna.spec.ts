@@ -1,13 +1,10 @@
-import { test, expect } from '@playwright/test';
-import { API_HOST } from './helpers/e2e';
+import { test, expect, type APIRequestContext } from '@playwright/test';
+import { API_HOST, fixtureData, kodeFixture } from './helpers/e2e';
 
-const TS = Date.now().toString().slice(-4);
+const TS = kodeFixture();
 const USERNAME_BIDAN = `bidan_test_${TS}`;
 const USERNAME_KADER = `kader_test_${TS}`;
 const USERNAME_HAPUS = `user_hapus_${TS}`;
-
-let sharedUserId: number | null = null;
-let currentAdminId: number | null = null;
 
 test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
@@ -18,6 +15,22 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
     if (!response.ok()) throw new Error(`Login failed for ${username}`);
     const body = await response.json();
     return body.data.access_token;
+  }
+
+  async function buatBidan(request: APIRequestContext, token: string) {
+    const username = `bidan_fixture_${kodeFixture()}`;
+    const { id } = await fixtureData(request.post(`${API_HOST}/api/v1/master/user`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        nama_lengkap: 'Bidan Fixture',
+        username,
+        password: 'password123',
+        role: 'bidan',
+        jenis_kelamin: 'P',
+        posyandu_ids: [1, 2],
+      },
+    }));
+    return { id, username };
   }
 
   test('M2B-01 Admin, Koordinator Imunisasi (KI), dan Koordinator Gizi (KG) dapat melihat daftar User', async ({ request }) => {
@@ -103,7 +116,6 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
     expect(res.status()).toBe(201);
     const body = await res.json();
     expect(body.data.posyandus.length).toBe(2);
-    sharedUserId = body.data.id;
   });
 
   test('M2B-07 Admin berhasil mendaftarkan user Kader baru dengan penugasan tepat 1 Posyandu', async ({ request }) => {
@@ -158,11 +170,12 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-10 Pendaftaran user gagal jika username sudah digunakan oleh user lain', async ({ request }) => {
     const token = await getToken(request, 'admin');
+    const { username } = await buatBidan(request, token);
     const res = await request.post(`${API_HOST}/api/v1/master/user`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: 'Bidan Duplikat',
-        username: USERNAME_BIDAN, // sudah dipakai di M2B-06
+        username,
         password: 'password123',
         role: 'bidan',
         jenis_kelamin: 'P',
@@ -170,6 +183,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
       }
     });
     expect(res.status()).toBe(422);
+    expect((await res.json()).errors).toHaveProperty('username');
   });
 
   test('M2B-11 Pendaftaran user gagal jika password kurang dari 6 karakter', async ({ request }) => {
@@ -219,11 +233,12 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-14 Admin berhasil mengupdate data profil User', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.put(`${API_HOST}/api/v1/master/user/${sharedUserId}`, {
+    const { id, username } = await buatBidan(request, token);
+    const res = await request.put(`${API_HOST}/api/v1/master/user/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: `Bidan Terupdate ${TS}`,
-        username: USERNAME_BIDAN,
+        username,
         role: 'bidan',
         jenis_kelamin: 'P',
         posyandu_ids: [1]
@@ -237,11 +252,12 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
   test('M2B-15 Mengubah role user lokal menjadi role global otomatis mengosongkan relasi posyandu', async ({ request }) => {
     const token = await getToken(request, 'admin');
     // Ubah Bidan (lokal) menjadi Nakes / Admin (global)
-    const res = await request.put(`${API_HOST}/api/v1/master/user/${sharedUserId}`, {
+    const { id, username } = await buatBidan(request, token);
+    const res = await request.put(`${API_HOST}/api/v1/master/user/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_lengkap: `Promosi Global ${TS}`,
-        username: USERNAME_BIDAN,
+        username,
         role: 'nakes', // Role global
         jenis_kelamin: 'P'
       }
@@ -253,11 +269,12 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
 
   test('M2B-16 Non-Admin ditolak mengupdate data User', async ({ request }) => {
     const tokenBidan = await getToken(request, 'bidan_1');
-    const res = await request.put(`${API_HOST}/api/v1/master/user/${sharedUserId}`, {
+    const { id, username } = await buatBidan(request, await getToken(request, 'admin'));
+    const res = await request.put(`${API_HOST}/api/v1/master/user/${id}`, {
       headers: { Authorization: `Bearer ${tokenBidan}` },
       data: {
         nama_lengkap: 'Bidan Ubah Ilegal',
-        username: USERNAME_BIDAN,
+        username,
         role: 'admin',
         jenis_kelamin: 'L'
       }
@@ -295,7 +312,7 @@ test.describe('Modul 2B: Master Data Manajemen Pengguna (API Testing)', () => {
       headers: { Authorization: `Bearer ${token}` }
     });
     const meBody = await meRes.json();
-    currentAdminId = meBody.data.id;
+    const currentAdminId = meBody.data.id;
 
     // Coba hapus akun sendiri
     const deleteRes = await request.delete(`${API_HOST}/api/v1/master/user/${currentAdminId}`, {

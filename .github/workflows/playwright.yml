@@ -21,6 +21,7 @@ jobs:
       with:
         node-version: lts/*
     - run: npm ci
+    - run: npm run test:unit
     - run: npx eslint .
     - run: npm run build
 

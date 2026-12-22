@@ -175,7 +175,7 @@ test.beforeAll(async ({ request }) => {
   });
 });
 
-test.describe.serial('Modul 6: Pemantauan Antrean Terpadu', () => {
+test.describe('Modul 6: Pemantauan Antrean Terpadu', () => {
 
   test('M6-01 Kader melihat antrean sesi live — hanya sasaran Posyandu miliknya sendiri (tenant isolation)', async ({ request }) => {
     const token = await getToken(request, kaderUsername);

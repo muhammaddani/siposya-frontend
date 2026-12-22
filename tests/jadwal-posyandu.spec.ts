@@ -1,64 +1,31 @@
-import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalRelatif } from './helpers/e2e';
+import { test, expect, type APIRequestContext } from '@playwright/test';
+import { API_HOST, fixtureData, kodeFixture, loginFixture, tanggalRelatif } from './helpers/e2e';
 
-async function getToken(req: any, username: string, password = 'password123') {
-  const response = await req.post(`${API_HOST}/api/v1/auth/login`, {
-    data: { username, password }
-  });
-  if (!response.ok()) throw new Error(`Login failed for ${username}`);
-  const body = await response.json();
-  return body.data.access_token;
-}
-
-test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)', () => {
+test.describe('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)', () => {
   let posyanduId: number;
   let posyanduBId: number;
   let posyanduCId: number;
   let nakesId: number;
   let nakes2Id: number;
-  let jadwalNextMonthId: number;
-  let jadwalTodayId: number;
-  let jadwalTomorrowId: number;
-  let jadwalRejectedId: number;
-  let jadwalTanpaPetugasId: number;
-  let jadwalDuplicateApprovedId: number;
-  let balitaId: number;
   let bidanUsername: string;
   let bidanBUsername: string;
   let kaderUsername: string;
   let nakesUsername1: string;
   let nakesUsername2: string;
   
-  const getToday = () => {
-    const d = new Date();
-    d.setHours(d.getHours() + 7);
-    return d.toISOString().split('T')[0];
-  };
+  const getToday = () => tanggalRelatif(0);
+  const getTomorrow = () => tanggalRelatif(1);
 
-  const getTomorrow = () => {
-    const d = new Date();
-    d.setHours(d.getHours() + 7);
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+  const tanggalBulanDepan = (bulan: number) => {
+    const hariIni = new Date(tanggalRelatif(0));
+    return new Date(Date.UTC(hariIni.getUTCFullYear(), hariIni.getUTCMonth() + bulan, 10)).toISOString().slice(0, 10);
   };
+  const getNextMonth = () => tanggalBulanDepan(1);
+  const getTwoMonths = () => tanggalBulanDepan(2);
 
-  const getNextMonth = () => {
-    const d = new Date();
-    d.setHours(d.getHours() + 7);
-    d.setMonth(d.getMonth() + 1);
-    return d.toISOString().split('T')[0];
-  };
-
-  const getTwoMonths = () => {
-    const d = new Date();
-    d.setHours(d.getHours() + 7);
-    d.setMonth(d.getMonth() + 2);
-    return d.toISOString().split('T')[0];
-  };
-
-  test.beforeAll(async ({ request }) => {
-    const adminToken = await getToken(request, 'admin');
-    const ts = Date.now().toString().slice(-6);
+  test.beforeEach(async ({ request }) => {
+    const adminToken = await loginFixture(request, 'admin');
+    const ts = kodeFixture();
     
     // 1. Buat Posyandu Baru untuk isolasi pengujian
     let res = await request.post(`${API_HOST}/api/v1/master/posyandu`, {
@@ -115,9 +82,36 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
     nakes2Id = (await res.json()).data.id;
   });
 
+  async function siapkanJadwal(request: APIRequestContext, posyandu: number, tanggal: string, petugas: number[]) {
+    const token = await loginFixture(request, 'koord_imunisasi');
+    const { id } = await fixtureData(request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { posyandu_id: posyandu, tanggal_sesi: tanggal, petugas },
+    }));
+    return id as number;
+  }
+
+  async function setujuiJadwal(request: APIRequestContext, id: number) {
+    const token = await loginFixture(request, 'kepala_puskesmas');
+    await fixtureData(request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${id}/approve`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { status_acc: 'disetujui' },
+    }));
+  }
+
+  async function jalankanSesi(request: APIRequestContext) {
+    const id = await siapkanJadwal(request, posyanduId, getToday(), [nakesId]);
+    await setujuiJadwal(request, id);
+    const bidanToken = await loginFixture(request, bidanUsername);
+    await fixtureData(request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
+      headers: { Authorization: `Bearer ${bidanToken}` },
+      data: { posyandu_id: posyanduId },
+    }));
+  }
+
   // M5A-01 Koordinator Imunisasi berhasil membuat jadwal baru (status_acc: menunggu)
   test('M5A-01 Koordinator Imunisasi berhasil membuat jadwal baru', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    const token = await loginFixture(request, 'koord_imunisasi');
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId, tanggal_sesi: getNextMonth(), petugas: [nakesId] }
@@ -126,13 +120,12 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
     expect(res.status()).toBe(201);
     expect(body.success).toBe(true);
     expect(body.data.status_acc).toBe('menunggu');
-    jadwalNextMonthId = body.data.id;
   });
 
   // M5A-02 Role selain KI ditolak membuat jadwal
   test('M5A-02 Role selain KI ditolak membuat jadwal', async ({ request }) => {
     for (const username of [bidanUsername, kaderUsername, 'kepala_puskesmas']) {
-      const token = await getToken(request, username);
+      const token = await loginFixture(request, username);
       const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
         headers: { Authorization: `Bearer ${token}` },
         data: { posyandu_id: posyanduId, tanggal_sesi: getTwoMonths(), petugas: [nakesId] }
@@ -143,7 +136,8 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-03 Pembuatan jadwal gagal jika sudah ada jadwal di bulan yang sama
   test('M5A-03 Pembuatan jadwal gagal jika sudah ada jadwal di bulan yang sama', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    await siapkanJadwal(request, posyanduId, getNextMonth(), [nakesId]);
+    const token = await loginFixture(request, 'koord_imunisasi');
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId, tanggal_sesi: getNextMonth(), petugas: [nakesId] }
@@ -155,7 +149,7 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-04 Pembuatan jadwal gagal jika field wajib kosong
   test('M5A-04 Pembuatan jadwal gagal jika field wajib kosong', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    const token = await loginFixture(request, 'koord_imunisasi');
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {}
@@ -165,7 +159,7 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-05 Pembuatan jadwal gagal jika tanggal sesi melebihi batas tahun depan
   test('M5A-05 Pembuatan jadwal gagal jika tanggal sesi melebihi batas tahun depan', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    const token = await loginFixture(request, 'koord_imunisasi');
     const farFuture = `${new Date().getFullYear() + 2}-05-15`;
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -178,8 +172,8 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-06 Pembuatan jadwal gagal jika petugas Nakes mengalami bentrok jadwal di posyandu lain pada tanggal yang sama
   test('M5A-06 Pembuatan jadwal gagal jika petugas Nakes mengalami bentrok jadwal di posyandu lain pada tanggal yang sama', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
-    // nakesId sudah ditugaskan pada jadwalNextMonthId di posyanduId. Sekarang KI coba jadwalkan nakesId di posyanduBId pada tanggal yang sama.
+    await siapkanJadwal(request, posyanduId, getNextMonth(), [nakesId]);
+    const token = await loginFixture(request, 'koord_imunisasi');
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduBId, tanggal_sesi: getNextMonth(), petugas: [nakesId] }
@@ -191,9 +185,10 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-07 KI berhasil mengupdate jadwal yang masih menunggu
   test('M5A-07 KI berhasil mengupdate jadwal yang masih menunggu', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    const jadwalNextMonthId = await siapkanJadwal(request, posyanduId, getNextMonth(), [nakesId]);
+    const token = await loginFixture(request, 'koord_imunisasi');
     const d = new Date(getNextMonth());
-    d.setDate(d.getDate() + 1);
+    d.setUTCDate(d.getUTCDate() + 1);
     const newDate = d.toISOString().split('T')[0];
     
     const res = await request.put(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalNextMonthId}`, {
@@ -208,7 +203,8 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-08 Update jadwal gagal jika memindahkan ke tanggal dengan Nakes yang bentrok
   test('M5A-08 Update jadwal gagal jika memindahkan ke tanggal dengan Nakes yang bentrok', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    const jadwalNextMonthId = await siapkanJadwal(request, posyanduId, getNextMonth(), [nakesId]);
+    const token = await loginFixture(request, 'koord_imunisasi');
     // Buat jadwal untuk posyanduBId di tanggal twoMonths dengan nakes2Id
     const resB = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -232,60 +228,20 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
     });
   });
 
-  // M5A-09 KI gagal mengupdate jadwal yang sudah disetujui (persiapan setup di M5A-12)
   // M5A-10 KI berhasil menghapus jadwal yang masih menunggu
   test('M5A-10 KI berhasil menghapus jadwal yang masih menunggu', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    const jadwalNextMonthId = await siapkanJadwal(request, posyanduId, getNextMonth(), [nakesId]);
+    const token = await loginFixture(request, 'koord_imunisasi');
     const res = await request.delete(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalNextMonthId}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
   });
 
-  // Helper: Buat jadwal hari ini, jadwal tanpa petugas, dan jadwal esok hari
-  async function ensureApprovalSchedules(request: any) {
-    if (jadwalTodayId) return;
-    const kiToken = await getToken(request, 'koord_imunisasi');
-    
-    // 1. Jadwal Hari Ini dengan petugas nakesId (akan di-ACC untuk sesi live)
-    let res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
-      headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduId, tanggal_sesi: getToday(), petugas: [nakesId] }
-    });
-    expect(res.status()).toBe(201);
-    jadwalTodayId = (await res.json()).data.id;
-
-    // 2. Jadwal Esok Hari (untuk uji hari H & status pending)
-    res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
-      headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduBId, tanggal_sesi: getTomorrow(), petugas: [nakes2Id] }
-    });
-    expect(res.status()).toBe(201);
-    jadwalTomorrowId = (await res.json()).data.id;
-
-    // 3. Jadwal Tanpa Petugas (untuk uji gagal approval)
-    res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
-      headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduCId, tanggal_sesi: getTwoMonths(), petugas: [] }
-    });
-    expect(res.status()).toBe(201);
-    jadwalTanpaPetugasId = (await res.json()).data.id;
-
-    // 4. Jadwal untuk Penolakan
-    const d3 = new Date();
-    d3.setMonth(d3.getMonth() + 3);
-    res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu`, {
-      headers: { Authorization: `Bearer ${kiToken}` },
-      data: { posyandu_id: posyanduCId, tanggal_sesi: d3.toISOString().split('T')[0], petugas: [nakesId] }
-    });
-    expect(res.status()).toBe(201);
-    jadwalRejectedId = (await res.json()).data.id;
-  }
-
   // M5A-13 Persetujuan jadwal gagal jika tanpa petugas yang ditugaskan
   test('M5A-13 Persetujuan jadwal gagal jika tanpa petugas Nakes yang ditugaskan', async ({ request }) => {
-    await ensureApprovalSchedules(request);
-    const token = await getToken(request, 'kepala_puskesmas');
+    const jadwalTanpaPetugasId = await siapkanJadwal(request, posyanduCId, getTwoMonths(), []);
+    const token = await loginFixture(request, 'kepala_puskesmas');
     const res = await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalTanpaPetugasId}/approve`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { status_acc: 'disetujui' }
@@ -297,7 +253,8 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-16 Penolakan jadwal gagal jika alasan tidak diisi
   test('M5A-16 Penolakan jadwal gagal jika alasan tidak diisi', async ({ request }) => {
-    const token = await getToken(request, 'kepala_puskesmas');
+    const jadwalRejectedId = await siapkanJadwal(request, posyanduCId, getTwoMonths(), [nakesId]);
+    const token = await loginFixture(request, 'kepala_puskesmas');
     const res = await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalRejectedId}/approve`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { status_acc: 'ditolak' }
@@ -309,7 +266,8 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-15 Kepala Puskesmas berhasil menolak jadwal dengan alasan
   test('M5A-15 Kepala Puskesmas berhasil menolak jadwal posyandu dengan menyertakan alasan', async ({ request }) => {
-    const token = await getToken(request, 'kepala_puskesmas');
+    const jadwalRejectedId = await siapkanJadwal(request, posyanduCId, getTwoMonths(), [nakesId]);
+    const token = await loginFixture(request, 'kepala_puskesmas');
     const res = await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalRejectedId}/approve`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { status_acc: 'ditolak', alasan_penolakan: 'Tanggal pelaksanaan bentrok kegiatan dinas' }
@@ -322,8 +280,9 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-17 Role selain KPS ditolak menyetujui jadwal
   test('M5A-17 Role selain KPS ditolak menyetujui jadwal', async ({ request }) => {
+    const jadwalTodayId = await siapkanJadwal(request, posyanduId, getToday(), [nakesId]);
     for (const username of [bidanUsername, kaderUsername, 'koord_imunisasi', 'koord_gizi']) {
-      const token = await getToken(request, username);
+      const token = await loginFixture(request, username);
       const res = await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalTodayId}/approve`, {
         headers: { Authorization: `Bearer ${token}` },
         data: { status_acc: 'disetujui' }
@@ -334,7 +293,8 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-12 Kepala Puskesmas berhasil menyetujui jadwal posyandu dengan petugas
   test('M5A-12 Kepala Puskesmas berhasil menyetujui jadwal posyandu dengan petugas', async ({ request }) => {
-    const token = await getToken(request, 'kepala_puskesmas');
+    const jadwalTodayId = await siapkanJadwal(request, posyanduId, getToday(), [nakesId]);
+    const token = await loginFixture(request, 'kepala_puskesmas');
     const res = await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalTodayId}/approve`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { status_acc: 'disetujui' }
@@ -346,7 +306,9 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-09 KI gagal mengupdate jadwal yang sudah disetujui
   test('M5A-09 KI gagal mengupdate jadwal yang sudah disetujui', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    const jadwalTodayId = await siapkanJadwal(request, posyanduId, getToday(), [nakesId]);
+    await setujuiJadwal(request, jadwalTodayId);
+    const token = await loginFixture(request, 'koord_imunisasi');
     const res = await request.put(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalTodayId}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId, tanggal_sesi: getToday(), petugas: [nakesId] }
@@ -358,7 +320,9 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-11 KI gagal menghapus jadwal yang sudah disetujui
   test('M5A-11 KI gagal menghapus jadwal yang sudah disetujui', async ({ request }) => {
-    const token = await getToken(request, 'koord_imunisasi');
+    const jadwalTodayId = await siapkanJadwal(request, posyanduId, getToday(), [nakesId]);
+    await setujuiJadwal(request, jadwalTodayId);
+    const token = await loginFixture(request, 'koord_imunisasi');
     const res = await request.delete(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalTodayId}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
@@ -371,18 +335,20 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-19 Bidan gagal membuka sesi jika jadwal belum disetujui KPS
   test('M5A-19 Bidan gagal membuka sesi jika jadwal belum disetujui KPS', async ({ request }) => {
-    const token = await getToken(request, bidanBUsername);
-    // posyanduBId jadwalnya esok hari dan belum disetujui
+    await siapkanJadwal(request, posyanduBId, getToday(), [nakes2Id]);
+    const token = await loginFixture(request, bidanBUsername);
+    // Jadwal hari ini masih menunggu persetujuan.
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduBId }
     });
-    expect(res.status()).toBe(404); // Tidak ada jadwal hari ini atau belum disetujui
+    expect(res.status()).toBe(403);
+    expect((await res.json()).message).toContain('jadwal belum disetujui');
   });
 
   // M5A-20 Bidan ditolak membuka sesi di Posyandu luar wilayah tugasnya
   test('M5A-20 Bidan ditolak membuka sesi di Posyandu luar wilayah tugasnya', async ({ request }) => {
-    const token = await getToken(request, bidanBUsername); // Bidan B bertugas di posyanduBId
+    const token = await loginFixture(request, bidanBUsername); // Bidan B bertugas di posyanduBId
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId } // Mencoba membuka sesi Posyandu A
@@ -394,15 +360,11 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-21 Bidan ditolak membuka sesi jika bukan pada tanggal pelaksanaan (hari H)
   test('M5A-21 Bidan ditolak membuka sesi jika bukan pada tanggal pelaksanaan (hari H)', async ({ request }) => {
-    // Approve jadwal esok hari pada posyanduBId
-    const kpsToken = await getToken(request, 'kepala_puskesmas');
-    await request.patch(`${API_HOST}/api/v1/jadwal-posyandu/${jadwalTomorrowId}/approve`, {
-      headers: { Authorization: `Bearer ${kpsToken}` },
-      data: { status_acc: 'disetujui' }
-    });
+    const jadwalBesokId = await siapkanJadwal(request, posyanduBId, getTomorrow(), [nakes2Id]);
+    await setujuiJadwal(request, jadwalBesokId);
 
     // Bidan B mencoba membuka sesi posyanduBId hari ini (padahal jadwalnya besok)
-    const token = await getToken(request, bidanBUsername);
+    const token = await loginFixture(request, bidanBUsername);
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduBId }
@@ -414,7 +376,9 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-18 Bidan berhasil membuka sesi Posyandu hari H (status: aktif)
   test('M5A-18 Bidan berhasil membuka sesi Posyandu hari H', async ({ request }) => {
-    const token = await getToken(request, bidanUsername);
+    const jadwalId = await siapkanJadwal(request, posyanduId, getToday(), [nakesId]);
+    await setujuiJadwal(request, jadwalId);
+    const token = await loginFixture(request, bidanUsername);
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId }
@@ -426,7 +390,8 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-22 Bidan ditolak membuka sesi jika sesi posyandu sudah dalam kondisi aktif (double start)
   test('M5A-22 Bidan ditolak membuka sesi jika sesi posyandu sudah dalam kondisi aktif', async ({ request }) => {
-    const token = await getToken(request, bidanUsername);
+    await jalankanSesi(request);
+    const token = await loginFixture(request, bidanUsername);
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId }
@@ -438,8 +403,9 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-27 Role selain Bidan ditolak membuka atau menutup sesi
   test('M5A-27 Role selain Bidan ditolak membuka atau menutup sesi', async ({ request }) => {
+    await jalankanSesi(request);
     for (const username of [kaderUsername, nakesUsername1, 'admin', 'koord_imunisasi']) {
-      const token = await getToken(request, username);
+      const token = await loginFixture(request, username);
       const resStart = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
         headers: { Authorization: `Bearer ${token}` },
         data: { posyandu_id: posyanduId }
@@ -454,10 +420,10 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
     }
   });
 
-  // M5A-24 Penutupan sesi mengembalikan peringatan HTTP 409 jika terdapat antrean menggantung tanpa force
-  test('M5A-24 Penutupan sesi mengembalikan peringatan HTTP 409 jika terdapat antrean menggantung tanpa force', async ({ request }) => {
+  async function siapkanAntrean(request: APIRequestContext) {
+    await jalankanSesi(request);
     // Daftarkan Balita dan Check-In untuk simulasi antrean menggantung
-    const kaderToken = await getToken(request, kaderUsername);
+    const kaderToken = await loginFixture(request, kaderUsername);
     let res = await request.post(`${API_HOST}/api/v1/sasaran/balita`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: {
@@ -480,16 +446,22 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
         posyandu_id: posyanduId
       }
     });
-    balitaId = (await res.json()).data.id;
+    const { id: balitaId } = await fixtureData(Promise.resolve(res));
 
     res = await request.post(`${API_HOST}/api/v1/kunjungan/balita/check-in`, {
       headers: { Authorization: `Bearer ${kaderToken}` },
       data: { id: balitaId }
     });
-    expect(res.status()).toBe(201);
+    const { id: kunjunganId } = await fixtureData(Promise.resolve(res));
+    return { balitaId, kunjunganId };
+  }
+
+  // M5A-24 Penutupan sesi mengembalikan peringatan HTTP 409 jika terdapat antrean menggantung tanpa force
+  test('M5A-24 Penutupan sesi mengembalikan peringatan HTTP 409 jika terdapat antrean menggantung tanpa force', async ({ request }) => {
+    await siapkanAntrean(request);
 
     // Bidan mencoba menutup sesi tanpa force -> harus menghasilkan HTTP 409 Conflict
-    const token = await getToken(request, bidanUsername);
+    const token = await loginFixture(request, bidanUsername);
     const resClose = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/close`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId }
@@ -503,7 +475,8 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-25 Bidan berhasil menutup paksa sesi dengan konfirmasi (force: true), otomatis mengalihkan menjadi mangkir
   test('M5A-25 Bidan berhasil menutup paksa sesi dengan konfirmasi (force: true)', async ({ request }) => {
-    const token = await getToken(request, bidanUsername);
+    const { balitaId } = await siapkanAntrean(request);
+    const token = await loginFixture(request, bidanUsername);
     const res = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/close`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId, force: true }
@@ -524,7 +497,17 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-26 Bidan berhasil membuka kembali (re-open) sesi yang telah selesai hari ini dan memulihkan status mangkir
   test('M5A-26 Bidan berhasil membuka kembali (re-open) sesi yang telah selesai hari ini dan memulihkan status mangkir', async ({ request }) => {
-    const token = await getToken(request, bidanUsername);
+    const { kunjunganId } = await siapkanAntrean(request);
+    const bidanToken = await loginFixture(request, bidanUsername);
+    await fixtureData(request.post(`${API_HOST}/api/v1/jadwal-posyandu/close`, {
+      headers: { Authorization: `Bearer ${bidanToken}` },
+      data: { posyandu_id: posyanduId, force: true }
+    }));
+    const detail = await fixtureData(request.get(`${API_HOST}/api/v1/kunjungan/balita/${kunjunganId}`, {
+      headers: { Authorization: `Bearer ${bidanToken}` },
+    }));
+    expect(detail.status_pelayanan).toBe('mangkir');
+    const token = await loginFixture(request, bidanUsername);
     const resReopen = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/start`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { posyandu_id: posyanduId }
@@ -532,6 +515,10 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
     expect(resReopen.status()).toBe(200);
     const bodyReopen = await resReopen.json();
     expect(bodyReopen.data.status).toBe('aktif');
+    const pulih = await fixtureData(request.get(`${API_HOST}/api/v1/kunjungan/balita/${kunjunganId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }));
+    expect(pulih.status_pelayanan).toBe('antri_meja_2');
 
     // Tutup kembali secara bersih agar siap untuk siklus berikutnya
     const resClose = await request.post(`${API_HOST}/api/v1/jadwal-posyandu/close`, {
@@ -545,8 +532,10 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
 
   // M5A-28 Visibilitas jadwal terfilter sesuai peran: Nakes hanya melihat jadwal penugasan, Kader hanya melihat jadwal disetujui, Role Global melihat semua
   test('M5A-28 Visibilitas jadwal terfilter sesuai peran', async ({ request }) => {
+    const jadwalTodayId = await siapkanJadwal(request, posyanduId, getToday(), [nakesId]);
+    await setujuiJadwal(request, jadwalTodayId);
     // 1. Nakes 1 ditugaskan di jadwalTodayId -> harus melihatnya di /current
-    const nakes1Token = await getToken(request, nakesUsername1);
+    const nakes1Token = await loginFixture(request, nakesUsername1);
     let res = await request.get(`${API_HOST}/api/v1/jadwal-posyandu/current`, {
       headers: { Authorization: `Bearer ${nakes1Token}` }
     });
@@ -555,7 +544,7 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
     expect(data.some((j: any) => j.id === jadwalTodayId)).toBe(true);
 
     // 2. Nakes 2 tidak ditugaskan di jadwalTodayId -> tidak boleh melihatnya di /current
-    const nakes2Token = await getToken(request, nakesUsername2);
+    const nakes2Token = await loginFixture(request, nakesUsername2);
     res = await request.get(`${API_HOST}/api/v1/jadwal-posyandu/current`, {
       headers: { Authorization: `Bearer ${nakes2Token}` }
     });
@@ -564,7 +553,7 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
     expect(data.some((j: any) => j.id === jadwalTodayId)).toBe(false);
 
     // 3. Kader hanya melihat jadwal disetujui di /jadwal-posyandu
-    const kaderToken = await getToken(request, kaderUsername);
+    const kaderToken = await loginFixture(request, kaderUsername);
     res = await request.get(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kaderToken}` }
     });
@@ -574,7 +563,7 @@ test.describe.serial('Modul 5A: Jadwal — Sesi Posyandu Bulanan (API Testing)',
     expect(data.every((j: any) => j.status_acc === 'disetujui')).toBe(true);
 
     // 4. Role Global (KPS, KI, Admin) dapat melihat semua jadwal termasuk menunggu & ditolak
-    const kpsToken = await getToken(request, 'kepala_puskesmas');
+    const kpsToken = await loginFixture(request, 'kepala_puskesmas');
     res = await request.get(`${API_HOST}/api/v1/jadwal-posyandu`, {
       headers: { Authorization: `Bearer ${kpsToken}` }
     });

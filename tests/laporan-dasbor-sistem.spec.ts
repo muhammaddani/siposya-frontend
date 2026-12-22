@@ -45,7 +45,7 @@ test.beforeAll(async ({ request }) => {
   giziToken = await getToken(request, 'gizi_1');
 });
 
-test.describe.serial('Modul 11: Laporan, Dasbor & Layanan Latar Belakang', () => {
+test.describe('Modul 11: Laporan, Dasbor & Layanan Latar Belakang', () => {
 
   // M11-01 Kepala Puskesmas berhasil melihat statistik total sasaran se-Kecamatan
   test('M11-01 Kepala Puskesmas berhasil melihat statistik total sasaran se-Kecamatan', async ({ request }) => {

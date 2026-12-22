@@ -1,19 +1,13 @@
-import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalRelatif } from './helpers/e2e';
+import { test, expect, type APIRequestContext } from '@playwright/test';
+import { API_HOST, fixtureData, nikFixture, tanggalRelatif } from './helpers/e2e';
 
-// Konstanta NIK unik berbasis timestamp agar tidak bentrok saat pengujian berulang
-const TS = Date.now().toString().slice(-4);
-const NIK_BARU = `130100000000${TS}`;
-const NIK_MUTASI = `130100000010${TS}`;
-const NIK_UJI_BIDAN = `130100000020${TS}`;
-const NIK_UJI_KADER = `130100000030${TS}`;
-const NIK_UJI_INVALID = `130100000040${TS}`;
-const NIK_IBU_AUTOCLOSE = `130100000050${TS}`;
-const NIK_ANAK_AUTOCLOSE = `130100000060${TS}`;
-
-let sharedBalitaId: number | null = null;
-let sharedBalitaNik: string = '';
-let nikAdaGlobal = '';
+const NIK_BARU = nikFixture();
+const NIK_MUTASI = nikFixture();
+const NIK_UJI_BIDAN = nikFixture();
+const NIK_UJI_KADER = nikFixture();
+const NIK_UJI_INVALID = nikFixture();
+const NIK_IBU_AUTOCLOSE = nikFixture();
+const NIK_ANAK_AUTOCLOSE = nikFixture();
 
 test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
@@ -44,6 +38,21 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
     posyandu_id: 1
   };
 
+  async function buatBalita(request: APIRequestContext, token: string, pindah = false) {
+    const nik = nikFixture();
+    const { id } = await fixtureData(request.post(`${API_HOST}/api/v1/sasaran/balita`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { ...validPayload, nik, nama_anak: `Balita Fixture ${nik}` },
+    }));
+    if (pindah) {
+      await fixtureData(request.delete(`${API_HOST}/api/v1/sasaran/balita/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { alasan_hapus: 'pindah' },
+      }));
+    }
+    return { id, nik };
+  }
+
   test('M3-01 Cek NIK Balita — NIK belum terdaftar', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
     const res = await request.get(`${API_HOST}/api/v1/sasaran/check-nik/${NIK_BARU}`, {
@@ -60,7 +69,7 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
       headers: { Authorization: `Bearer ${token}` }
     });
     const listBody = await listRes.json();
-    nikAdaGlobal = listBody.data.data[0].nik;
+    const nikAdaGlobal = listBody.data.data[0].nik;
 
     const res = await request.get(`${API_HOST}/api/v1/sasaran/check-nik/${nikAdaGlobal}`, {
       headers: { Authorization: `Bearer ${token}` }
@@ -159,16 +168,14 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
       data: { ...validPayload, nik: NIK_UJI_KADER, nama_anak: 'Balita Kader M3' }
     });
     expect(res.status()).toBe(201);
-    const body = await res.json();
-    sharedBalitaId = body.data.id;
-    sharedBalitaNik = body.data.nik;
   });
 
   test('M3-11 Pendaftaran Balita gagal jika NIK sudah dipakai', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
+    const { nik } = await buatBalita(request, token);
     const res = await request.post(`${API_HOST}/api/v1/sasaran/balita`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validPayload, nik: sharedBalitaNik, nama_anak: 'Balita Duplikat' }
+      data: { ...validPayload, nik, nama_anak: 'Balita Duplikat' }
     });
     expect(res.status()).toBe(422);
   });
@@ -184,7 +191,8 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
   test('M3-13 Semua role dapat melihat detail Balita', async ({ request }) => {
     const token = await getToken(request, 'nakes_1');
-    const res = await request.get(`${API_HOST}/api/v1/sasaran/balita/${sharedBalitaId}`, {
+    const { id } = await buatBalita(request, await getToken(request, 'bidan_1'));
+    const res = await request.get(`${API_HOST}/api/v1/sasaran/balita/${id}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -192,7 +200,8 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
   test('M3-14 Bidan berhasil mengupdate data Balita', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
-    const getRes = await request.get(`${API_HOST}/api/v1/sasaran/balita/${sharedBalitaId}`, {
+    const { id } = await buatBalita(request, token);
+    const getRes = await request.get(`${API_HOST}/api/v1/sasaran/balita/${id}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     const { data: balita } = await getRes.json();
@@ -214,7 +223,7 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
       posyandu_id: balita.posyandu_id
     };
     
-    const putRes = await request.put(`${API_HOST}/api/v1/sasaran/balita/${sharedBalitaId}`, {
+    const putRes = await request.put(`${API_HOST}/api/v1/sasaran/balita/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: payload
     });
@@ -223,7 +232,8 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
   test('M3-15 Kader berhasil mengupdate data Balita', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
-    const getRes = await request.get(`${API_HOST}/api/v1/sasaran/balita/${sharedBalitaId}`, {
+    const { id } = await buatBalita(request, await getToken(request, 'bidan_1'));
+    const getRes = await request.get(`${API_HOST}/api/v1/sasaran/balita/${id}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     const { data: balita } = await getRes.json();
@@ -244,7 +254,7 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
       posyandu_id: balita.posyandu_id
     };
     
-    const putRes = await request.put(`${API_HOST}/api/v1/sasaran/balita/${sharedBalitaId}`, {
+    const putRes = await request.put(`${API_HOST}/api/v1/sasaran/balita/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: payload
     });
@@ -254,7 +264,7 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
   test('M3-16 Bidan berhasil menghapus (soft delete) Balita', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
     // Buat balita khusus untuk dihapus agar tidak merusak balita utama
-    const nikKhusus = `130100000088${TS}`;
+    const nikKhusus = nikFixture();
     const crRes = await request.post(`${API_HOST}/api/v1/sasaran/balita`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { ...validPayload, nik: nikKhusus, nama_anak: 'Balita Target Hapus' }
@@ -271,7 +281,8 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
   test('M3-17 Kader ditolak menghapus Balita', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
-    const res = await request.delete(`${API_HOST}/api/v1/sasaran/balita/${sharedBalitaId}`, {
+    const { id } = await buatBalita(request, await getToken(request, 'bidan_1'));
+    const res = await request.delete(`${API_HOST}/api/v1/sasaran/balita/${id}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(403);
@@ -287,9 +298,10 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
   test('M3-19 Bidan berhasil merestore & mutasi Balita pindah Posyandu', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
+    const { nik } = await buatBalita(request, token, true);
     const res = await request.post(`${API_HOST}/api/v1/sasaran/balita/restore-mutasi`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { nik: NIK_MUTASI, posyandu_id: 1 }
+      data: { nik, posyandu_id: 1 }
     });
     expect(res.status()).toBe(200);
   });
@@ -311,7 +323,7 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
     const res = await request.post(`${API_HOST}/api/v1/sasaran/balita`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validPayload, nik: `130100000071${TS}`, tgl_lahir: tglMasaDepan }
+      data: { ...validPayload, nik: nikFixture(), tgl_lahir: tglMasaDepan }
     });
     expect(res.status()).toBe(422);
   });
@@ -322,7 +334,7 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
     const res = await request.post(`${API_HOST}/api/v1/sasaran/balita`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validPayload, nik: `130100000072${TS}`, tgl_lahir: enamTahunLalu }
+      data: { ...validPayload, nik: nikFixture(), tgl_lahir: enamTahunLalu }
     });
     expect(res.status()).toBe(422);
   });
@@ -331,7 +343,7 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
     const token = await getToken(request, 'kader_1_1');
     const res = await request.post(`${API_HOST}/api/v1/sasaran/balita`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validPayload, nik: `130100000073${TS}`, usia_hamil: 15 }
+      data: { ...validPayload, nik: nikFixture(), usia_hamil: 15 }
     });
     expect(res.status()).toBe(422);
   });
@@ -340,7 +352,7 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
     const token = await getToken(request, 'kader_1_1');
     const res = await request.post(`${API_HOST}/api/v1/sasaran/balita`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validPayload, nik: `130100000074${TS}`, berat_lahir: 0.2 }
+      data: { ...validPayload, nik: nikFixture(), berat_lahir: 0.2 }
     });
     expect(res.status()).toBe(422);
   });
@@ -396,19 +408,21 @@ test.describe('Modul 3: Sasaran - Balita (API Testing)', () => {
 
   test('M3-26 Restore Balita gagal jika sasaran masih berstatus aktif (bukan soft-deleted)', async ({ request }) => {
     const tokenBidan = await getToken(request, 'bidan_1');
+    const { nik } = await buatBalita(request, tokenBidan);
     const res = await request.post(`${API_HOST}/api/v1/sasaran/balita/restore-mutasi`, {
       headers: { Authorization: `Bearer ${tokenBidan}` },
-      data: { nik: NIK_UJI_BIDAN, posyandu_id: 1 }
+      data: { nik, posyandu_id: 1 }
     });
     expect(res.status()).toBe(404);
   });
 
   test('M3-27 Restore Balita ditolak jika Bidan mencoba memindahkan ke Posyandu di luar wilayah kerjanya', async ({ request }) => {
     const tokenBidan = await getToken(request, 'bidan_1');
+    const { nik } = await buatBalita(request, tokenBidan, true);
     // Posyandu 2 ada di database, tetapi Bidan 1 hanya bertugas di Posyandu 1
     const res = await request.post(`${API_HOST}/api/v1/sasaran/balita/restore-mutasi`, {
       headers: { Authorization: `Bearer ${tokenBidan}` },
-      data: { nik: NIK_MUTASI, posyandu_id: 2 }
+      data: { nik, posyandu_id: 2 }
     });
     expect(res.status()).toBe(403);
   });

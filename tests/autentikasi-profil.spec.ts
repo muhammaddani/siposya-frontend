@@ -1,14 +1,10 @@
-import { test, expect } from '@playwright/test';
-import { API_HOST } from './helpers/e2e';
+import { test as base, expect } from '@playwright/test';
+import { API_HOST, fixtureData, kodeFixture } from './helpers/e2e';
 
 const BASE_URL = `${API_HOST}/api/v1`;
 const TS = Date.now().toString().slice(-4);
-const TEMP_USERNAME = `temp_auth_${TS}`;
 const TEMP_PASSWORD = 'password123';
 const NEW_PASSWORD = 'newpassword123';
-
-let adminToken = '';
-let tempUserId: number | null = null;
 
 function apiHeaders(token?: string) {
   const h: Record<string, string> = {
@@ -20,52 +16,44 @@ function apiHeaders(token?: string) {
   return h;
 }
 
-test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () => {
-
-  test.beforeAll(async ({ request }) => {
-    // 1. Ambil token Admin untuk membuat user uji coba khusus
-    const loginRes = await request.post(`${BASE_URL}/auth/login`, {
+const test = base.extend<{ penggunaUji: { id: number; username: string } }>({
+  penggunaUji: async ({ request }, use) => {
+    const { access_token } = await fixtureData(request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: 'admin', password: 'password123' }
-    });
-    expect(loginRes.status()).toBe(200);
-    const loginData = await loginRes.json();
-    adminToken = loginData.data.access_token;
-
-    // 2. Buat user sementara agar pengujian ubah password & profil tidak mencemari akun bawaan sistem
-    const createUserRes = await request.post(`${BASE_URL}/master/user`, {
-      headers: apiHeaders(adminToken),
+      data: { username: 'admin', password: TEMP_PASSWORD },
+    }));
+    const username = `temp_auth_${kodeFixture()}`;
+    const { id } = await fixtureData(request.post(`${BASE_URL}/master/user`, {
+      headers: apiHeaders(access_token),
       data: {
-        nama_lengkap: `User Uji Sesi ${TS}`,
-        username: TEMP_USERNAME,
+        nama_lengkap: 'Pengguna Uji Sesi',
+        username,
         password: TEMP_PASSWORD,
         role: 'kader',
         jenis_kelamin: 'P',
-        posyandu_ids: [1]
-      }
-    });
-    expect(createUserRes.status()).toBe(201);
-    const createUserData = await createUserRes.json();
-    tempUserId = createUserData.data.id;
-  });
-
-  test.afterAll(async ({ request }) => {
-    // Bersihkan user sementara setelah seluruh rangkaian pengujian selesai
-    if (tempUserId && adminToken) {
-      await request.delete(`${BASE_URL}/master/user/${tempUserId}`, {
-        headers: apiHeaders(adminToken)
-      });
+        posyandu_ids: [1],
+      },
+    }));
+    try {
+      await use({ id, username });
+    } finally {
+      await fixtureData(request.delete(`${BASE_URL}/master/user/${id}`, {
+        headers: apiHeaders(access_token),
+      }));
     }
-  });
+  },
+});
+
+test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () => {
 
   // ==========================================
   // BAGIAN 1: AUTENTIKASI (LOGIN & AKSES)
   // ==========================================
 
-  test('M1-01 Login berhasil dengan kredensial valid', async ({ request }) => {
+  test('M1-01 Login berhasil dengan kredensial valid', async ({ request, penggunaUji }) => {
     const res = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     expect(res.status()).toBe(200);
     const body = await res.json();
@@ -73,13 +61,13 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.message).toBe('Login berhasil.');
     expect(body.data.access_token).toBeDefined();
     expect(body.data.token_type).toBe('Bearer');
-    expect(body.data.user.username).toBe(TEMP_USERNAME);
+    expect(body.data.user.username).toBe(penggunaUji.username);
   });
 
-  test('M1-02 Login ditolak jika kata sandi salah', async ({ request }) => {
+  test('M1-02 Login ditolak jika kata sandi salah', async ({ request, penggunaUji }) => {
     const res = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: 'wrongpassword' }
+      data: { username: penggunaUji.username, password: 'wrongpassword' }
     });
     expect(res.status()).toBe(401);
     const body = await res.json();
@@ -110,7 +98,7 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.errors).toHaveProperty('password');
   });
 
-  test('M1-05 Redireksi cerdas rute default pasca login sesuai Role (UI)', async ({ page }) => {
+  test('M1-05 Redireksi cerdas rute default pasca login sesuai Role (UI)', { tag: '@browser' }, async ({ page }) => {
     await page.goto('/login');
     await page.locator('#username').fill('kader_1_1');
     await page.locator('#password').fill('password123');
@@ -118,7 +106,7 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     await expect(page).toHaveURL(/.*\/kunjungan/, { timeout: 15000 });
   });
 
-  test('M1-06 Pengguna yang sudah login otomatis dialihkan jika mengakses /login (UI Guard)', async ({ page }) => {
+  test('M1-06 Pengguna yang sudah login otomatis dialihkan jika mengakses /login (UI Guard)', { tag: '@browser' }, async ({ page }) => {
     await page.goto('/login');
     await page.locator('#username').fill('kader_1_1');
     await page.locator('#password').fill('password123');
@@ -134,10 +122,10 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
   // BAGIAN 2: PROFIL PENGGUNA (/auth/me & UPDATE)
   // ==========================================
 
-  test('M1-07 Cek profil (Me) berhasil mengembalikan data lengkap pengguna', async ({ request }) => {
+  test('M1-07 Cek profil (Me) berhasil mengembalikan data lengkap pengguna', async ({ request, penggunaUji }) => {
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
@@ -147,8 +135,8 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(res.status()).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
-    expect(body.data.id).toBe(tempUserId);
-    expect(body.data.username).toBe(TEMP_USERNAME);
+    expect(body.data.id).toBe(penggunaUji.id);
+    expect(body.data.username).toBe(penggunaUji.username);
     expect(body.data.role).toBe('kader');
     expect(Array.isArray(body.data.posyandus)).toBe(true);
   });
@@ -168,6 +156,10 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(bidanData.posyandus[0]).toHaveProperty('nagari');
 
     // 2. Role Global (Admin): posyandus kosong karena tidak terikat posyandu lokal
+    const { access_token: adminToken } = await fixtureData(request.post(`${BASE_URL}/auth/login`, {
+      headers: apiHeaders(),
+      data: { username: 'admin', password: TEMP_PASSWORD },
+    }));
     const adminMe = await request.get(`${BASE_URL}/auth/me`, {
       headers: apiHeaders(adminToken)
     });
@@ -189,10 +181,10 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(res.status()).toBe(401);
   });
 
-  test('M1-11 Update profil pengguna sendiri berhasil dengan atribut lengkap', async ({ request }) => {
+  test('M1-11 Update profil pengguna sendiri berhasil dengan atribut lengkap', async ({ request, penggunaUji }) => {
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
@@ -200,7 +192,7 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
       headers: apiHeaders(access_token),
       data: {
         nama_lengkap: `Nama Diperbarui ${TS}`,
-        username: TEMP_USERNAME,
+        username: penggunaUji.username,
         nip: '199501012020012001',
         jenis_kelamin: 'P',
         no_hp: '081299998888',
@@ -215,10 +207,10 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.data.alamat_lengkap).toBe('Jl. Uji Coba Modul 1 No. 45');
   });
 
-  test('M1-12 Update profil gagal jika field wajib kosong', async ({ request }) => {
+  test('M1-12 Update profil gagal jika field wajib kosong', async ({ request, penggunaUji }) => {
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
@@ -235,10 +227,10 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.errors).toHaveProperty('username');
   });
 
-  test('M1-13 Update profil gagal jika username baru sudah digunakan user lain (Unique Check)', async ({ request }) => {
+  test('M1-13 Update profil gagal jika username baru sudah digunakan user lain (Unique Check)', async ({ request, penggunaUji }) => {
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
@@ -255,10 +247,10 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.errors).toHaveProperty('username');
   });
 
-  test('M1-14 Update profil gagal jika nilai jenis_kelamin tidak valid', async ({ request }) => {
+  test('M1-14 Update profil gagal jika nilai jenis_kelamin tidak valid', async ({ request, penggunaUji }) => {
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
@@ -266,7 +258,7 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
       headers: apiHeaders(access_token),
       data: {
         nama_lengkap: 'Nama Uji Coba',
-        username: TEMP_USERNAME,
+        username: penggunaUji.username,
         jenis_kelamin: 'X' // Hanya boleh L atau P
       }
     });
@@ -279,11 +271,11 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
   // BAGIAN 3: KEAMANAN KATA SANDI & SESI (PASSWORD & LOGOUT)
   // ==========================================
 
-  test('M1-15 Ubah kata sandi berhasil dengan verifikasi kata sandi saat ini', async ({ request }) => {
+  test('M1-15 Ubah kata sandi berhasil dengan verifikasi kata sandi saat ini', async ({ request, penggunaUji }) => {
     // 1. Dapatkan token aktif
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
@@ -304,22 +296,22 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     // 3. Verifikasi: login dengan password lama gagal
     const oldLogin = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     expect(oldLogin.status()).toBe(401);
 
     // 4. Verifikasi: login dengan password baru sukses
     const newLogin = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: NEW_PASSWORD }
+      data: { username: penggunaUji.username, password: NEW_PASSWORD }
     });
     expect(newLogin.status()).toBe(200);
   });
 
-  test('M1-16 Ubah kata sandi gagal jika kata sandi saat ini salah', async ({ request }) => {
+  test('M1-16 Ubah kata sandi gagal jika kata sandi saat ini salah', async ({ request, penggunaUji }) => {
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: NEW_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
@@ -336,17 +328,17 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.message).toBe('Password lama salah.');
   });
 
-  test('M1-17 Ubah kata sandi gagal jika konfirmasi kata sandi tidak cocok', async ({ request }) => {
+  test('M1-17 Ubah kata sandi gagal jika konfirmasi kata sandi tidak cocok', async ({ request, penggunaUji }) => {
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: NEW_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
     const res = await request.put(`${BASE_URL}/auth/password`, {
       headers: apiHeaders(access_token),
       data: {
-        current_password: NEW_PASSWORD,
+        current_password: TEMP_PASSWORD,
         new_password: 'passwordvalid123',
         new_password_confirmation: 'konfirmasiberbeda123'
       }
@@ -356,17 +348,17 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.errors).toHaveProperty('new_password');
   });
 
-  test('M1-18 Ubah kata sandi gagal jika kata sandi baru kurang dari 6 karakter', async ({ request }) => {
+  test('M1-18 Ubah kata sandi gagal jika kata sandi baru kurang dari 6 karakter', async ({ request, penggunaUji }) => {
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: NEW_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const { access_token } = (await loginRes.json()).data;
 
     const res = await request.put(`${BASE_URL}/auth/password`, {
       headers: apiHeaders(access_token),
       data: {
-        current_password: NEW_PASSWORD,
+        current_password: TEMP_PASSWORD,
         new_password: '12345',
         new_password_confirmation: '12345'
       }
@@ -376,17 +368,17 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.errors).toHaveProperty('new_password');
   });
 
-  test('M1-19 Ubah kata sandi otomatis mencabut sesi di perangkat lain (Security Isolation / Token Kebal Bugfix)', async ({ request }) => {
+  test('M1-19 Ubah kata sandi otomatis mencabut sesi di perangkat lain (Security Isolation / Token Kebal Bugfix)', async ({ request, penggunaUji }) => {
     // 1. Buat 2 sesi login (Perangkat A dan Perangkat B)
     const loginA = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: NEW_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const tokenA = (await loginA.json()).data.access_token;
 
     const loginB = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: NEW_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const tokenB = (await loginB.json()).data.access_token;
 
@@ -400,13 +392,13 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(checkBeforeA.status()).toBe(200);
     expect(checkBeforeB.status()).toBe(200);
 
-    // 2. Ubah password menggunakan Sesi A (kembalikan ke TEMP_PASSWORD)
+    // 2. Ubah password menggunakan Sesi A
     const changeRes = await request.put(`${BASE_URL}/auth/password`, {
       headers: apiHeaders(tokenA),
       data: {
-        current_password: NEW_PASSWORD,
-        new_password: TEMP_PASSWORD,
-        new_password_confirmation: TEMP_PASSWORD
+        current_password: TEMP_PASSWORD,
+        new_password: NEW_PASSWORD,
+        new_password_confirmation: NEW_PASSWORD
       }
     });
     expect(changeRes.status()).toBe(200);
@@ -424,11 +416,11 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(checkAfterB.status()).toBe(401);
   });
 
-  test('M1-20 Logout sesi aktif berhasil menghancurkan token saat ini', async ({ request }) => {
+  test('M1-20 Logout sesi aktif berhasil menghancurkan token saat ini', async ({ request, penggunaUji }) => {
     // 1. Login untuk mendapatkan sesi aktif baru
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const token = (await loginRes.json()).data.access_token;
 
@@ -448,11 +440,11 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(checkRes.status()).toBe(401);
   });
 
-  test('M1-21 Logout mendukung pencatatan alasan keluar sistem (idle_timeout vs manual)', async ({ request }) => {
+  test('M1-21 Logout mendukung pencatatan alasan keluar sistem (idle_timeout vs manual)', async ({ request, penggunaUji }) => {
     // Login ulang untuk mendapatkan token baru
     const loginRes = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const token = (await loginRes.json()).data.access_token;
 
@@ -466,17 +458,17 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(body.success).toBe(true);
   });
 
-  test('M1-22 Logout seluruh perangkat (Logout All) menghancurkan seluruh token aktif pengguna', async ({ request }) => {
+  test('M1-22 Logout seluruh perangkat (Logout All) menghancurkan seluruh token aktif pengguna', async ({ request, penggunaUji }) => {
     // 1. Buat 2 sesi baru
     const login1 = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const token1 = (await login1.json()).data.access_token;
 
     const login2 = await request.post(`${BASE_URL}/auth/login`, {
       headers: apiHeaders(),
-      data: { username: TEMP_USERNAME, password: TEMP_PASSWORD }
+      data: { username: penggunaUji.username, password: TEMP_PASSWORD }
     });
     const token2 = (await login2.json()).data.access_token;
 
@@ -499,7 +491,7 @@ test.describe('Modul 1: Autentikasi & Profil (System & Blackbox Testing)', () =>
     expect(check2.status()).toBe(401);
   });
 
-  test('M1-23 Route Guard di frontend memblokir akses rute yang bukan haknya dan mengalihkan ke halaman yang diizinkan (UI Guard)', async ({ page }) => {
+  test('M1-23 Route Guard di frontend memblokir akses rute yang bukan haknya dan mengalihkan ke halaman yang diizinkan (UI Guard)', { tag: '@browser' }, async ({ page }) => {
     // Login sebagai Kader
     await page.goto('/login');
     await page.locator('#username').fill('kader_1_1');

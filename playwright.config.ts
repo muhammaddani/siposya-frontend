@@ -9,15 +9,15 @@ import { defineConfig, devices } from '@playwright/test';
  *   memakai ulang dev server yang mengarah ke BE dev.
  */
 const API_HOST = process.env.E2E_API_HOST ?? 'http://127.0.0.1:8001';
-const FE_PORT = 5174;
+const FE_PORT = Number(process.env.E2E_FE_PORT ?? 5174);
 
-// Spec yang memakai browser (page). Spec lain murni memanggil API.
-const SPEC_UI = /(autentikasi-profil|penugasan-nakes)\.spec\.ts/;
+// Tag ini menandai kasus yang membuka browser, termasuk di spec yang juga berisi kasus API.
+const BROWSER_TAG = /@browser/;
 
 export default defineConfig({
   testDir: './tests',
   testIgnore: ['**/helpers/**'],
-  /* Spec saling bergantung pada data yang dibuat berurutan; jangan paralel. */
+  /* Satu worker untuk membatasi beban backend dan laju login pada server e2e. */
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
@@ -28,15 +28,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    // Spec API tidak butuh browser, cukup sekali jalan (sebelumnya diulang di 3 browser
-    // sehingga data tertulis 3x).
-    { name: 'api', testIgnore: SPEC_UI },
-    { name: 'ui', testMatch: SPEC_UI, use: { ...devices['Desktop Chrome'] } },
+    { name: 'api', grepInvert: BROWSER_TAG },
+    { name: 'ui', grep: BROWSER_TAG, use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
     command: `npm run dev -- --port ${FE_PORT} --strictPort`,
     url: `http://localhost:${FE_PORT}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     env: { VITE_API_URL: `${API_HOST}/api/v1` },
   },
 });

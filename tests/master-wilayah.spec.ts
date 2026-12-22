@@ -1,15 +1,11 @@
-import { test, expect } from '@playwright/test';
-import { API_HOST } from './helpers/e2e';
+import { test, expect, type APIRequestContext } from '@playwright/test';
+import { API_HOST, fixtureData, kodeFixture } from './helpers/e2e';
 
-// Konstanta unik berbasis timestamp agar tidak bentrok saat run berulang
-const TS = Date.now().toString().slice(-4);
+const TS = kodeFixture();
 const NAMA_NAGARI_BARU = `Nagari Uji ${TS}`;
 const NAMA_NAGARI_HAPUS = `Nagari Hapus ${TS}`;
 const NAMA_POSYANDU_BARU = `Posyandu Uji ${TS}`;
 const NAMA_POSYANDU_HAPUS = `Posyandu Hapus ${TS}`;
-
-let sharedNagariId: number | null = null;
-let sharedPosyanduId: number | null = null;
 
 test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)', () => {
 
@@ -20,6 +16,13 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
     if (!response.ok()) throw new Error(`Login failed for ${username}`);
     const body = await response.json();
     return body.data.access_token;
+  }
+
+  function buatNagari(request: APIRequestContext, token: string, nama_nagari: string) {
+    return fixtureData(request.post(`${API_HOST}/api/v1/master/nagari`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { nama_nagari },
+    }));
   }
 
   test('M2A-01 Semua role terautentikasi dapat melihat daftar Nagari', async ({ request }) => {
@@ -40,15 +43,15 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
       data: { nama_nagari: NAMA_NAGARI_BARU }
     });
     expect(res.status()).toBe(201);
-    const body = await res.json();
-    sharedNagariId = body.data.id;
   });
 
   test('M2A-03 Menambah Nagari gagal jika nama nagari sudah ada / duplikat', async ({ request }) => {
     const token = await getToken(request, 'admin');
+    const nama = `Nagari Duplikat ${kodeFixture()}`;
+    await buatNagari(request, token, nama);
     const res = await request.post(`${API_HOST}/api/v1/master/nagari`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { nama_nagari: NAMA_NAGARI_BARU } // duplikat dari M2A-02
+      data: { nama_nagari: nama }
     });
     expect(res.status()).toBe(422);
   });
@@ -64,13 +67,15 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-05 Admin berhasil mengupdate nama Nagari', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.put(`${API_HOST}/api/v1/master/nagari/${sharedNagariId}`, {
+    const nama = `Nagari Awal ${kodeFixture()}`;
+    const { id } = await buatNagari(request, token, nama);
+    const res = await request.put(`${API_HOST}/api/v1/master/nagari/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { nama_nagari: `${NAMA_NAGARI_BARU} Rev` }
+      data: { nama_nagari: `${nama} Rev` }
     });
     expect(res.status()).toBe(200);
     const body = await res.json();
-    expect(body.data.nama_nagari).toBe(`${NAMA_NAGARI_BARU} Rev`);
+    expect(body.data.nama_nagari).toBe(`${nama} Rev`);
   });
 
   test('M2A-06 Admin berhasil menghapus Nagari yang tidak memiliki Posyandu terikat', async ({ request }) => {
@@ -154,13 +159,11 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
       headers: { Authorization: `Bearer ${token}` },
       data: {
         nama_posyandu: NAMA_POSYANDU_BARU,
-        nagari_id: sharedNagariId ?? 1,
+        nagari_id: 1,
         alamat_lengkap: 'Jorong Bahagia RT 01'
       }
     });
     expect(res.status()).toBe(201);
-    const body = await res.json();
-    sharedPosyanduId = body.data.id;
   });
 
   test('M2A-13 Menambah Posyandu gagal jika field wajib kosong', async ({ request }) => {
@@ -187,17 +190,22 @@ test.describe('Modul 2A: Master Data Wilayah - Nagari & Posyandu (API Testing)',
 
   test('M2A-15 Admin berhasil mengupdate data Posyandu', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.put(`${API_HOST}/api/v1/master/posyandu/${sharedPosyanduId}`, {
+    const nama = `Posyandu Awal ${kodeFixture()}`;
+    const { id } = await fixtureData(request.post(`${API_HOST}/api/v1/master/posyandu`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { nama_posyandu: nama, nagari_id: 1, alamat_lengkap: 'Jorong Bahagia RT 01' },
+    }));
+    const res = await request.put(`${API_HOST}/api/v1/master/posyandu/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        nama_posyandu: `${NAMA_POSYANDU_BARU} Rev`,
-        nagari_id: sharedNagariId ?? 1,
+        nama_posyandu: `${nama} Rev`,
+        nagari_id: 1,
         alamat_lengkap: 'Jorong Bahagia RT 01 Update'
       }
     });
     expect(res.status()).toBe(200);
     const body = await res.json();
-    expect(body.data.nama_posyandu).toBe(`${NAMA_POSYANDU_BARU} Rev`);
+    expect(body.data.nama_posyandu).toBe(`${nama} Rev`);
   });
 
   test('M2A-16 Admin berhasil menghapus Posyandu yang tidak memiliki data terkait', async ({ request }) => {

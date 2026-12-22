@@ -18,7 +18,7 @@ async function getToken(request: any, username: string) {
   return (await res.json()).data.access_token;
 }
 
-test.describe.serial('Penugasan Nakes lewat jadwal (UI)', () => {
+test.describe('Penugasan Nakes lewat jadwal (UI)', () => {
   const ts = Date.now().toString().slice(-7);
   const namaA = `Posyandu NakesA ${ts}`;
   const namaB = `Posyandu NakesB ${ts}`;
@@ -63,7 +63,7 @@ test.describe.serial('Penugasan Nakes lewat jadwal (UI)', () => {
     }
   });
 
-  test('Widget memilih otomatis posyandu dengan sesi hari ini dan menampilkan tanggal penugasan', async ({ page }) => {
+  test('Widget memilih otomatis posyandu dengan sesi hari ini dan menampilkan tanggal penugasan', { tag: '@browser' }, async ({ page }) => {
     await page.goto('/login');
     await page.locator('#username').fill(nakesUsername);
     await page.locator('#password').fill('password123');

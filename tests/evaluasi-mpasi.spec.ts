@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalRelatif, tanggalTriwulanBerikutnya, geserTanggalSesi, geserTanggalSesiKeHariIni, cariEvaluasiHistoris } from './helpers/e2e';
+import { API_HOST, fixtureData, loginFixture, tanggalRelatif, tanggalTriwulanBerikutnya, geserTanggalSesi, geserTanggalSesiKeHariIni, cariEvaluasiHistoris } from './helpers/e2e';
 
 let adminToken: string;
 let kpsToken: string;
@@ -31,12 +31,14 @@ let balitaSweepingBidanId: number;
 let balitaSweepingNakesId: number;
 let balitaSweepingPgId: number;
 let balitaLiveUpdateId: number;
+let balitaPgUpdateId: number;
 let balitaSweepingUpdateId: number;
 let balitaDeletePgId: number;
 let balitaDeleteKgId: number;
 let balitaTanpaKunjunganId: number;
 
 let evaluasiLiveId: number;
+let evaluasiPgUpdateId: number;
 let evaluasiSweepingId: number;
 let evaluasiHistorisId: number; // Evaluasi historis dari seeder, dicari dinamis di beforeAll
 let tanggalHistoris: string;
@@ -56,17 +58,7 @@ const getTomorrow = () => {
   return d.toISOString().split('T')[0];
 };
 
-async function getToken(request: any, username: string) {
-  const response = await request.post(`${API_HOST}/api/v1/auth/login`, {
-    data: { username, password: 'password123' }
-  });
-  if (!response.ok()) {
-    const body = await response.text();
-    throw new Error(`Login failed for ${username}: ${body}`);
-  }
-  const body = await response.json();
-  return body.data.access_token;
-}
+
 
 async function createBalita(request: any, posId: number, monthsAgo: number, nameSuffix: string) {
   const d = new Date();
@@ -108,14 +100,14 @@ async function createBalita(request: any, posId: number, monthsAgo: number, name
 test.beforeAll(async ({ request }) => {
   test.setTimeout(120000);
 
-  adminToken = await getToken(request, 'admin');
-  kpsToken = await getToken(request, 'kepala_puskesmas');
-  kiToken = await getToken(request, 'koord_imunisasi');
-  kgToken = await getToken(request, 'koord_gizi');
+  adminToken = await loginFixture(request, 'admin');
+  kpsToken = await loginFixture(request, 'kepala_puskesmas');
+  kiToken = await loginFixture(request, 'koord_imunisasi');
+  kgToken = await loginFixture(request, 'koord_gizi');
 
   // Petugas Gizi dari seeder: gizi_7 (petugas pada jadwal_mpasi 18) dan gizi_1 (unassigned)
-  pgAssignedToken = await getToken(request, 'gizi_7');
-  pgUnassignedToken = await getToken(request, 'gizi_1');
+  pgAssignedToken = await loginFixture(request, 'gizi_7');
+  pgUnassignedToken = await loginFixture(request, 'gizi_1');
 
   const ts = Date.now().toString().slice(-6) + Math.floor(Math.random() * 1000).toString();
 
@@ -169,17 +161,17 @@ test.beforeAll(async ({ request }) => {
   });
   const pgUnassigned = (await res.json()).data;
 
-  kaderToken = await getToken(request, kaderA.username);
-  kaderBToken = await getToken(request, kaderB.username);
-  bidanToken = await getToken(request, bidan.username);
-  nakesToken = await getToken(request, nakes.username);
-  pgAssignedToken = await getToken(request, pgAssigned.username);
-  pgUnassignedToken = await getToken(request, pgUnassigned.username);
+  kaderToken = await loginFixture(request, kaderA.username);
+  kaderBToken = await loginFixture(request, kaderB.username);
+  bidanToken = await loginFixture(request, bidan.username);
+  nakesToken = await loginFixture(request, nakes.username);
+  pgAssignedToken = await loginFixture(request, pgAssigned.username);
+  pgUnassignedToken = await loginFixture(request, pgUnassigned.username);
   // Data historis seeder dicari dinamis (seeder acak; ID & petugas tidak boleh di-hardcode).
   const historis = cariEvaluasiHistoris();
   evaluasiHistorisId = historis.id;
   tanggalHistoris = historis.tanggal;
-  gizi7Token = await getToken(request, historis.petugas);
+  gizi7Token = await loginFixture(request, historis.petugas);
 
   // 3. Dua jadwal (disetujui), masing-masing dengan jadwal MPASI (disetujui, petugas: pgAssigned):
   //    - sesi sweeping: berlangsung lalu ditutup, kunjungan rumahnya dilakukan hari ini, lalu
@@ -235,6 +227,7 @@ test.beforeAll(async ({ request }) => {
   balitaSweepingNakesId = await createBalita(request, posyanduId, 12, 'SwpNakes');
   balitaSweepingPgId = await createBalita(request, posyanduId, 12, 'SwpPg');
   balitaLiveUpdateId = await createBalita(request, posyanduId, 10, 'LiveUpd');
+  balitaPgUpdateId = await createBalita(request, posyanduId, 10, 'PgUpd');
   balitaSweepingUpdateId = await createBalita(request, posyanduId, 12, 'SwpUpd');
   balitaDeletePgId = await createBalita(request, posyanduId, 10, 'DelPg');
   balitaDeleteKgId = await createBalita(request, posyanduId, 10, 'DelKg');
@@ -303,7 +296,7 @@ test.beforeAll(async ({ request }) => {
   }
   const balitaSesiLive = [
     balitaNormalId, balitaDuplikatId, balitaLiveBidanId, balitaLivePgId,
-    balitaLiveUpdateId, balitaDeletePgId, balitaDeleteKgId
+    balitaLiveUpdateId, balitaPgUpdateId, balitaDeletePgId, balitaDeleteKgId
   ];
   for (const bId of balitaSesiLive) {
     const ckRes = await request.post(`${API_HOST}/api/v1/kunjungan/balita/check-in`, {
@@ -346,6 +339,19 @@ test.beforeAll(async ({ request }) => {
   });
   evaluasiLiveId = (await res.json()).data.id;
 
+  // Fixture terpisah untuk pengujian revisi oleh Petugas Gizi pengawas.
+  const { id: evaluasiPg } = await fixtureData(request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
+    headers: { Authorization: `Bearer ${kaderToken}` },
+    data: {
+      balita_id: balitaPgUpdateId.toString(),
+      jadwal_mpasi_id: jadwalMpasiId,
+      tanggal_monitoring: getToday(),
+      asi: true,
+      mpasi_telur: true,
+    },
+  }));
+  evaluasiPgUpdateId = evaluasiPg;
+
   // Evaluasi Sweeping untuk diupdate
   res = await request.post(`${API_HOST}/api/v1/monitoring-mpasi`, {
     headers: { Authorization: `Bearer ${kaderToken}` },
@@ -384,7 +390,7 @@ test.beforeAll(async ({ request }) => {
   evaluasiDelKgId = (await res.json()).data.id;
 });
 
-test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
+test.describe('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
 
   // M10-01 Semua role terautentikasi dapat melihat riwayat evaluasi MPASI Balita di wilayahnya
   test('M10-01 Semua role terautentikasi dapat melihat riwayat evaluasi MPASI Balita di wilayahnya', async ({ request }) => {
@@ -691,7 +697,7 @@ test.describe.serial('Modul 10: Pemantauan MPASI & Gizi Khusus', () => {
       tanggal_monitoring: getToday(),
       mpasi_telur: false
     };
-    const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiLiveId}`, {
+    const res = await request.put(`${API_HOST}/api/v1/monitoring-mpasi/${evaluasiPgUpdateId}`, {
       headers: { Authorization: `Bearer ${pgAssignedToken}` },
       data: payload
     });

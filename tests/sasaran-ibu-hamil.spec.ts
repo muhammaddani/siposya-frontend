@@ -1,15 +1,11 @@
-import { test, expect } from '@playwright/test';
-import { API_HOST, tanggalRelatif } from './helpers/e2e';
+import { test, expect, type APIRequestContext } from '@playwright/test';
+import { API_HOST, fixtureData, nikFixture, tanggalRelatif } from './helpers/e2e';
 
-const TS = Date.now().toString().slice(-4);
-const NIK_BUMIL_BIDAN = `130200000000${TS}`; 
-const NIK_BUMIL_KADER = `130200000010${TS}`; 
-const NIK_BUMIL_INVALID = `130200000020${TS}`;
-const NIK_BUMIL_HAPUS = `130200000030${TS}`;
-const NIK_BUMIL_KEGUGURAN = `130200000040${TS}`;
-
-let sharedBumilId: number | null = null;
-let targetHapusId: number | null = null;
+const NIK_BUMIL_BIDAN = nikFixture();
+const NIK_BUMIL_KADER = nikFixture();
+const NIK_BUMIL_INVALID = nikFixture();
+const NIK_BUMIL_HAPUS = nikFixture();
+const NIK_BUMIL_KEGUGURAN = nikFixture();
 
 test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
@@ -40,6 +36,36 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
     nagari_id: 1,
     posyandu_id: 1
   };
+
+  async function buatBumil(request: APIRequestContext, token: string, kehamilanKe = 1) {
+    const nik = nikFixture();
+    const { id } = await fixtureData(request.post(`${API_HOST}/api/v1/sasaran/bumil`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { ...validBumilPayload, nik, nama_ibu: `Bumil Fixture ${nik}`, kehamilan_ke: kehamilanKe },
+    }));
+    return { id, nik };
+  }
+
+  function tutupKehamilan(request: APIRequestContext, token: string, id: number, kehamilanKe: number) {
+    return fixtureData(request.put(`${API_HOST}/api/v1/sasaran/bumil/${id}/tutup-kehamilan`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        status: 'selesai',
+        tanggal_selesai: tanggalRelatif(-12),
+        persalinan_ke: kehamilanKe,
+        tempat_persalinan: 'Puskesmas',
+      },
+    }));
+  }
+
+  async function siapkanBumilPindah(request: APIRequestContext, token: string) {
+    const bumil = await buatBumil(request, token);
+    await fixtureData(request.delete(`${API_HOST}/api/v1/sasaran/bumil/${bumil.id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { alasan_hapus: 'pindah' },
+    }));
+    return bumil;
+  }
 
   test('M4-01 Bidan/Kader melihat daftar Bumil — hanya tampil Posyandu sendiri', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
@@ -79,7 +105,6 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    sharedBumilId = body.data.id;
   });
 
   test('M4-05 Bidan gagal mendaftarkan Bumil di Posyandu lain', async ({ request }) => {
@@ -118,7 +143,8 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-09 Semua role dapat melihat detail Ibu Hamil', async ({ request }) => {
     const token = await getToken(request, 'nakes_1');
-    const res = await request.get(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}`, {
+    const { id } = await buatBumil(request, await getToken(request, 'bidan_1'));
+    const res = await request.get(`${API_HOST}/api/v1/sasaran/bumil/${id}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -126,7 +152,8 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-10 Semua role dapat melihat riwayat kunjungan Bumil', async ({ request }) => {
     const token = await getToken(request, 'admin');
-    const res = await request.get(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}/riwayat`, {
+    const { id } = await buatBumil(request, await getToken(request, 'bidan_1'));
+    const res = await request.get(`${API_HOST}/api/v1/sasaran/bumil/${id}/riwayat`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -134,11 +161,12 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-11 Bidan berhasil mengupdate data Ibu Hamil', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
-    const res = await request.put(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}`, {
+    const { id, nik } = await buatBumil(request, token);
+    const res = await request.put(`${API_HOST}/api/v1/sasaran/bumil/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         ...validBumilPayload,
-        nik: NIK_BUMIL_KADER,
+        nik,
         nama_ibu: 'Ny. Kader Updated'
       }
     });
@@ -147,14 +175,13 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-12 Bidan berhasil menghapus (soft delete) Ibu Hamil', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
-    // Buat bumil khusus target hapus agar tidak merusak sharedBumilId
     const buatRes = await request.post(`${API_HOST}/api/v1/sasaran/bumil`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { ...validBumilPayload, nik: NIK_BUMIL_HAPUS, nama_ibu: 'Ny. Target Hapus M4' }
     });
     expect(buatRes.status()).toBe(201);
     const buatData = await buatRes.json();
-    targetHapusId = buatData.data.id;
+    const targetHapusId = buatData.data.id;
 
     const res = await request.delete(`${API_HOST}/api/v1/sasaran/bumil/${targetHapusId}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -165,7 +192,8 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-13 Kader ditolak menghapus Ibu Hamil', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
-    const res = await request.delete(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}`, {
+    const { id } = await buatBumil(request, await getToken(request, 'bidan_1'));
+    const res = await request.delete(`${API_HOST}/api/v1/sasaran/bumil/${id}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(403);
@@ -173,7 +201,8 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-14 Bidan/Kader berhasil menutup kehamilan aktif', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
-    const res = await request.put(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}/tutup-kehamilan`, {
+    const { id } = await buatBumil(request, token, 2);
+    const res = await request.put(`${API_HOST}/api/v1/sasaran/bumil/${id}/tutup-kehamilan`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         status: 'selesai',
@@ -188,7 +217,9 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-15 Bidan/Kader berhasil menambah data kehamilan baru', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
-    const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}/kehamilan`, {
+    const { id } = await buatBumil(request, token, 2);
+    await tutupKehamilan(request, token, id, 2);
+    const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/${id}/kehamilan`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         kehamilan_ke: 3,
@@ -201,7 +232,8 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-16 Tambah kehamilan gagal jika masih ada kehamilan aktif', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
-    const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}/kehamilan`, {
+    const { id } = await buatBumil(request, token, 3);
+    const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/${id}/kehamilan`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         kehamilan_ke: 4,
@@ -214,7 +246,8 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-17 Tambah kehamilan gagal jika field wajib kosong', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
-    const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}/kehamilan`, {
+    const { id } = await buatBumil(request, await getToken(request, 'bidan_1'));
+    const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/${id}/kehamilan`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {}
     });
@@ -223,19 +256,10 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-18 Tutup kehamilan gagal jika tidak ada kehamilan aktif', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
-    // Tutup kehamilan ke-3 yang aktif
-    await request.put(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}/tutup-kehamilan`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: {
-        status: 'selesai',
-        tanggal_selesai: tanggalRelatif(-8),
-        persalinan_ke: 3,
-        tempat_persalinan: 'Puskesmas'
-      }
-    });
-
+    const { id } = await buatBumil(request, token, 3);
+    await tutupKehamilan(request, token, id, 3);
     // Coba tutup lagi saat sudah tidak ada kehamilan aktif
-    const res = await request.put(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}/tutup-kehamilan`, {
+    const res = await request.put(`${API_HOST}/api/v1/sasaran/bumil/${id}/tutup-kehamilan`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         status: 'selesai',
@@ -249,10 +273,11 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-19 Restore & Mutasi Bumil berhasil', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
+    const { nik } = await siapkanBumilPindah(request, token);
     const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/restore-mutasi`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        nik: NIK_BUMIL_HAPUS,
+        nik,
         posyandu_id: 1
       }
     });
@@ -261,7 +286,8 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-20 Cek NIK mengenali NIK yang sudah terdaftar sebagai Ibu Hamil aktif', async ({ request }) => {
     const token = await getToken(request, 'kader_1_1');
-    const res = await request.get(`${API_HOST}/api/v1/sasaran/check-nik/${NIK_BUMIL_BIDAN}`, {
+    const { nik } = await buatBumil(request, await getToken(request, 'bidan_1'));
+    const res = await request.get(`${API_HOST}/api/v1/sasaran/check-nik/${nik}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     expect(res.status()).toBe(200);
@@ -272,9 +298,10 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-21 Pendaftaran Bumil gagal jika NIK sudah terdaftar sebagai Bumil aktif', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
+    const { nik } = await buatBumil(request, token);
     const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validBumilPayload, nik: NIK_BUMIL_BIDAN, nama_ibu: 'Bumil Duplikat' }
+      data: { ...validBumilPayload, nik, nama_ibu: 'Bumil Duplikat' }
     });
     expect(res.status()).toBe(422);
   });
@@ -288,14 +315,14 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
     const hphtMasaDepan = besok.toISOString().slice(0, 10);
     const resDepan = await request.post(`${API_HOST}/api/v1/sasaran/bumil`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validBumilPayload, nik: `130200000071${TS}`, hpht_pendaftaran: hphtMasaDepan }
+      data: { ...validBumilPayload, nik: nikFixture(), hpht_pendaftaran: hphtMasaDepan }
     });
     expect(resDepan.status()).toBe(422);
 
     // HPHT 13 bulan lalu (terlalu lampau)
     const resLampau = await request.post(`${API_HOST}/api/v1/sasaran/bumil`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validBumilPayload, nik: `130200000072${TS}`, hpht_pendaftaran: tanggalRelatif(-531) }
+      data: { ...validBumilPayload, nik: nikFixture(), hpht_pendaftaran: tanggalRelatif(-531) }
     });
     expect(resLampau.status()).toBe(422);
   });
@@ -304,15 +331,16 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
     const token = await getToken(request, 'kader_1_1');
     const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { ...validBumilPayload, nik: `130200000073${TS}`, tanggal_lahir: tanggalRelatif(-2112) }
+      data: { ...validBumilPayload, nik: nikFixture(), tanggal_lahir: tanggalRelatif(-2112) }
     });
     expect(res.status()).toBe(422);
   });
 
   test('M4-24 Tambah episode kehamilan gagal jika nomor kehamilan tidak lebih besar dari riwayat sebelumnya', async ({ request }) => {
     const token = await getToken(request, 'bidan_1');
-    // sharedBumilId sudah memiliki riwayat sampai kehamilan ke-3
-    const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/${sharedBumilId}/kehamilan`, {
+    const { id } = await buatBumil(request, token, 3);
+    await tutupKehamilan(request, token, id, 3);
+    const res = await request.post(`${API_HOST}/api/v1/sasaran/bumil/${id}/kehamilan`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         kehamilan_ke: 2, // Kurang dari maxKehamilan
@@ -350,7 +378,7 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
   test('M4-26 Tutup kehamilan dengan status selesai gagal jika tanggal selesai di masa depan atau tempat bersalin kosong', async ({ request }) => {
     const tokenBidan = await getToken(request, 'bidan_1');
     
-    const nikUji = `130200000075${TS}`;
+    const nikUji = nikFixture();
     const buatRes = await request.post(`${API_HOST}/api/v1/sasaran/bumil`, {
       headers: { Authorization: `Bearer ${tokenBidan}` },
       data: { ...validBumilPayload, nik: nikUji, nama_ibu: 'Ny. Tutup Validasi' }
@@ -387,20 +415,21 @@ test.describe('Modul 4: Sasaran - Ibu Hamil (API Testing)', () => {
 
   test('M4-27 Restore Bumil gagal jika sasaran masih aktif', async ({ request }) => {
     const tokenBidan = await getToken(request, 'bidan_1');
-    // NIK_BUMIL_BIDAN berstatus aktif -> 404 (onlyTrashed)
+    const { nik } = await buatBumil(request, tokenBidan);
     const resAktif = await request.post(`${API_HOST}/api/v1/sasaran/bumil/restore-mutasi`, {
       headers: { Authorization: `Bearer ${tokenBidan}` },
-      data: { nik: NIK_BUMIL_BIDAN, posyandu_id: 1 }
+      data: { nik, posyandu_id: 1 }
     });
     expect(resAktif.status()).toBe(404);
   });
 
   test('M4-28 Restore Bumil ditolak jika ke Posyandu di luar wilayah tugas', async ({ request }) => {
     const tokenBidan = await getToken(request, 'bidan_1');
+    const { nik } = await siapkanBumilPindah(request, tokenBidan);
     // Posyandu 2 ada di database, tapi Bidan 1 tidak ditugaskan di Posyandu 2 -> 403
     const resAkses = await request.post(`${API_HOST}/api/v1/sasaran/bumil/restore-mutasi`, {
       headers: { Authorization: `Bearer ${tokenBidan}` },
-      data: { nik: NIK_BUMIL_HAPUS, posyandu_id: 2 }
+      data: { nik, posyandu_id: 2 }
     });
     expect(resAkses.status()).toBe(403);
   });

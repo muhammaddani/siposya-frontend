@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page, type APIRequestContext } from '@
 import { execSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { API_HOST } from '../tests/helpers/e2e';
+import { API_HOST, BE_DIR, artisan } from '../tests/helpers/e2e';
 
 /**
  * Pengujian untuk laporan tugas akhir: 3 test case black-box lewat UI, dengan screenshot dan
@@ -13,23 +13,18 @@ import { API_HOST } from '../tests/helpers/e2e';
  * TC2 Aturan MPASI sekali per triwulan: balita yang sudah dievaluasi triwulan ini di posyandu
  *     asal, lalu pindah, tidak dievaluasi lagi di posyandu baru.
  * TC3 Ekspor e-PPGBM Format 3 (MPASI): file terunduh, judul kolom sama dengan template resmi,
- *     dan memuat hasil TC1.
+ *     dan memuat hasil MPASI dari data uji yang disiapkan khusus.
  */
 
 const OUT = process.env.TA_OUT ?? 'E:\\laragon\\www\\SIPOSYA-TA';
 const TEMPLATE_MPASI = process.env.TA_TEMPLATE_MPASI ?? 'E:\\laragon\\www\\SIPOSYA-TA\\contoh_format_mpasi.xls';
-const BE_DIR = 'E:\\laragon\\www\\api-posyandu-ilp';
-const PHP_BIN = 'E:\\laragon\\bin\\php\\php-8.3.30-Win32-vs16-x64\\php.exe';
 const PASSWORD = 'password123'; // kata sandi akun uji dari SystemUserSeeder (DB e2e)
 
 const hasil: Record<string, unknown> = {};
 let data: any;
 
 function tinkerJson(script: string, env: Record<string, string> = {}): any {
-  const out = execSync(
-    `"${PHP_BIN}" artisan tinker --env=e2e --execute="require '${script.replace(/\\/g, '/')}';"`,
-    { cwd: BE_DIR, env: { ...process.env, ...env } },
-  ).toString();
+  const out = artisan(`tinker --execute="require '${script.replace(/\\/g, '/')}';"`, env);
   const json = out.match(/JSON:(\{.*\})/);
   if (!json) throw new Error(`Output tidak berisi JSON: ${out}`);
   return JSON.parse(json[1]);
@@ -80,28 +75,35 @@ async function tungguToastHilang(page: Page) {
 
 const simpan = (nama: string) => path.join(OUT, nama);
 
-test.describe.serial('Pengujian TA (3 test case)', () => {
-  test.beforeAll(async ({ request }) => {
+async function isiSampaiMeja5(request: APIRequestContext, balitaId: number): Promise<number> {
+  const kunj = (await api(request, 'post', '/kunjungan/balita/check-in', data.kader, { id: balitaId })).data;
+  await api(request, 'put', `/kunjungan/balita/${kunj.id}/ukur`, data.kader, { berat: 9.1, tinggi: 74.0, cara_ukur: 'terlentang', lila: 14.5, lingkar_kepala: 45.0, pitting_edema: 4 });
+  await api(request, 'put', `/kunjungan/balita/${kunj.id}/catat`, data.kader);
+  await api(request, 'put', `/kunjungan/balita/${kunj.id}/tindakan`, data.bidan, { vit_a: false, imunisasi: false, checklist_perkembangan_lengkap: true, obat_cacing: false, rujuk: false });
+  return kunj.id;
+}
+
+test.describe('Pengujian TA (3 test case)', () => {
+  const prasyarat: Record<string, unknown> = {};
+
+  test.beforeEach(async ({ request }, testInfo) => {
     fs.mkdirSync(OUT, { recursive: true });
-    data = tinkerJson(path.resolve('tests-ta/siapkan-data.php'));
+    const kode = testInfo.title.slice(0, 3).toLowerCase();
+    data = tinkerJson(path.resolve('tests-ta/siapkan-data.php'), { TA_CASE: kode });
 
-    // Prasyarat lewat API: bidan membuka sesi hari ini.
     await api(request, 'post', '/jadwal-posyandu/start', data.bidan, { posyandu_id: data.posyandu_id });
-
-    // Prasyarat TC2: balita pindah posyandu (dihapus di asal, diaktifkan kader tujuan), lalu
-    // Langkah 1-4 dilalui lewat API; hanya Langkah 5 yang diuji di UI.
-    await api(request, 'delete', `/sasaran/balita/${data.tc2.id}`, data.tc2.bidan_asal, { alasan_hapus: 'pindah' });
-    await api(request, 'post', '/sasaran/balita/restore-mutasi', data.kader, { nik: data.tc2.nik, posyandu_id: data.posyandu_id });
-    const kunj = (await api(request, 'post', '/kunjungan/balita/check-in', data.kader, { id: data.tc2.id })).data;
-    await api(request, 'put', `/kunjungan/balita/${kunj.id}/ukur`, data.kader, { berat: 9.1, tinggi: 74.0, cara_ukur: 'terlentang', lila: 14.5, lingkar_kepala: 45.0, pitting_edema: 4 });
-    await api(request, 'put', `/kunjungan/balita/${kunj.id}/catat`, data.kader);
-    await api(request, 'put', `/kunjungan/balita/${kunj.id}/tindakan`, data.bidan, { vit_a: false, imunisasi: false, checklist_perkembangan_lengkap: true, obat_cacing: false, rujuk: false });
-    data.tc2.kunjungan_id = kunj.id;
+    if (kode === 'tc2') {
+      // Persiapkan perpindahan dan Langkah 1–4. Pemeriksaan Langkah 5 tetap melalui UI.
+      await api(request, 'delete', `/sasaran/balita/${data.tc2.id}`, data.tc2.bidan_asal, { alasan_hapus: 'pindah' });
+      await api(request, 'post', '/sasaran/balita/restore-mutasi', data.kader, { nik: data.tc2.nik, posyandu_id: data.posyandu_id });
+      data.tc2.kunjungan_id = await isiSampaiMeja5(request, data.tc2.id);
+    }
 
     hasil.dijalankan = new Date().toISOString();
     hasil.commit_be = execSync('git rev-parse --short HEAD', { cwd: BE_DIR }).toString().trim();
     hasil.commit_fe = execSync('git rev-parse --short HEAD').toString().trim();
-    hasil.prasyarat = data;
+    prasyarat[kode] = data;
+    hasil.prasyarat = prasyarat;
   });
 
   test.afterAll(() => {
@@ -167,8 +169,10 @@ test.describe.serial('Pengujian TA (3 test case)', () => {
     await kader.screenshot({ path: simpan('TC1-pelayanan-balita-selesai.png') });
 
     const riwayat = await api(kader.request, 'get', `/monitoring-mpasi/balita/${data.tc1.id}`, data.kader);
+    const evaluasiHariIni = riwayat.data.filter((e: { tanggal_monitoring: string }) => e.tanggal_monitoring === data.tanggal);
+    expect(evaluasiHariIni).toHaveLength(1);
     hasil.tc1 = {
-      evaluasi_mpasi_hari_ini: riwayat.data.filter((e: any) => e.tanggal_monitoring === data.tanggal).length,
+      evaluasi_mpasi_hari_ini: evaluasiHariIni.length,
       teks_drawer: (await drawer.innerText()).slice(0, 1500),
     };
   });
@@ -193,6 +197,8 @@ test.describe.serial('Pengujian TA (3 test case)', () => {
 
     const riwayat = await api(kader.request, 'get', `/monitoring-mpasi/balita/${data.tc2.id}`, data.kader);
     const kunjungan = await api(kader.request, 'get', `/kunjungan/balita/${data.tc2.kunjungan_id}`, data.kader);
+    expect(riwayat.data).toHaveLength(data.tc2.jumlah_evaluasi);
+    expect(kunjungan.data.status_pelayanan).toBe('selesai');
     hasil.tc2 = {
       lencana_tampil: true,
       ceklis_mpasi_nonaktif: true,
@@ -202,7 +208,18 @@ test.describe.serial('Pengujian TA (3 test case)', () => {
     };
   });
 
-  test('TC3 Ekspor e-PPGBM Format 3 MPASI', async ({ browser }) => {
+  test('TC3 Ekspor e-PPGBM Format 3 MPASI', async ({ browser, request }) => {
+    // Catat satu evaluasi di posyandu khusus TC3 sebelum menguji ekspor melalui UI.
+    await isiSampaiMeja5(request, data.tc3.id);
+    await api(request, 'post', '/monitoring-mpasi', data.kader, {
+      balita_id: data.tc3.id,
+      jadwal_mpasi_id: data.jadwal_mpasi_id,
+      tanggal_monitoring: data.tanggal,
+      asi: true,
+      mpasi_sereal: true,
+      mpasi_telur: true,
+    });
+
     const koordinator = await loginUi(browser, 'koord_gizi');
     await koordinator.goto('/laporan');
 
@@ -220,7 +237,7 @@ test.describe.serial('Pengujian TA (3 test case)', () => {
     await koordinator.waitForTimeout(300);
     await koordinator.screenshot({ path: simpan('TC3-ekspor-eppgbm-mpasi.png') });
 
-    const isi = tinkerJson(path.resolve('tests-ta/baca-ekspor.php'), { TA_FILE: file, TA_TEMPLATE: TEMPLATE_MPASI, TA_NIK: data.tc1.nik });
+    const isi = tinkerJson(path.resolve('tests-ta/baca-ekspor.php'), { TA_FILE: file, TA_TEMPLATE: TEMPLATE_MPASI, TA_NIK: data.tc3.nik });
     hasil.tc3 = { nama_file: unduhan.suggestedFilename(), ...isi };
     expect(isi.sama_dengan_template).toBe(true);
     expect(isi.baris_nik).not.toBeNull();
